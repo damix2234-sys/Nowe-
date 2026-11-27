@@ -9,6 +9,7 @@ import { saveSlot, loadSlot, slotMeta, getSettings, setSettings } from '../../co
 import { plural, clamp } from '../../core/util.js';
 import { createLive, finishLive, liveSubCheck, USER_PID } from '../../career/live.js';
 import { Pitch2D } from '../pitch2d.js';
+import { Match3D, myLookFor } from '../match3d.js';
 import * as R from '../../career/rosters.js';
 
 const CSLOTS = ['cauto', 'c1', 'c2', 'c3'];
@@ -236,6 +237,29 @@ function liveStart() {
 }
 function stopLive() { if (L && L.pitch) { L.pitch.destroy(); L.pitch = null; } orient(false); }
 
+// widok meczu: z oczu zawodnika (3D), kamera telewizyjna (3D) albo boisko 2D
+const VIEW_NAMES = { fp: 'Z oczu', tv: 'Kamera TV', '2d': 'Widok 2D' };
+const VIEW_ORDER = ['fp', 'tv', '2d'];
+function liveView() { const v = getSettings().liveView; return VIEW_ORDER.includes(v) ? v : 'fp'; }
+/** Rozglądanie się w widoku z oczu: przesuwanie palcem po ekranie poza drążkiem i przyciskami; dwa dotknięcia: widok na piłkę. */
+function bindLook(root, p3) {
+  const cv = root.querySelector('#lv-pitch');
+  if (!cv) return;
+  let id = null, lx = 0, ly = 0, lastTap = 0;
+  cv.addEventListener('pointerdown', (e) => {
+    if (id != null) return;
+    id = e.pointerId; lx = e.clientX; ly = e.clientY;
+    const now = performance.now();
+    if (now - lastTap < 300) p3.faceBall();
+    lastTap = now;
+    try { cv.setPointerCapture(id); } catch (err) { /* brak */ }
+    e.preventDefault();
+  });
+  cv.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; p3.look(e.clientX - lx, e.clientY - ly); lx = e.clientX; ly = e.clientY; });
+  const up = (e) => { if (e.pointerId === id) id = null; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+}
+
 // orientacja ekranu: na czas meczu 2D poziomo (Android: wtyczka ScreenOrientation, przeglądarka: API ekranu)
 let SO = null;
 async function orient(landscape) {
@@ -256,6 +280,7 @@ function rotFor(sim) {
 }
 /** Kierunek z ekranu (prawo, góra) na kierunek na boisku. */
 function screenToWorld(ux, uy) {
+  if (L && L.pitch && L.pitch.is3d) return L.pitch.stickToWorld(ux, uy);
   const r = L && L.pitch ? L.pitch.rot || 0 : 0;
   if (r === 1) return { x: -uy, y: ux };
   if (r === -1) return { x: uy, y: -ux };
@@ -272,7 +297,10 @@ function liveFrame() {
   if (!L) return;
   const sim = L.sim;
   if (!L.autoSim && (!sim.ctrl || sim.ctrl.state === 'gone')) sim.ctrl = sim.agentOf(L.side, USER_PID);
-  if (L.pitch) { const r = rotFor(sim); if (r !== (L.pitch.rot || 0)) { L.pitch.rot = r; L.pitch.resize(); if (L.joyU) { const w = screenToWorld(L.joyU.x, L.joyU.y); sim.input.jx = w.x; sim.input.jy = w.y; } } }
+  if (L.pitch && L.pitch.is3d) {
+    // widok 3D: drążek działa względem kierunku patrzenia, który zmienia się przy rozglądaniu
+    if (L.joyU) { const w = screenToWorld(L.joyU.x, L.joyU.y); sim.input.jx = w.x; sim.input.jy = w.y; }
+  } else if (L.pitch) { const r = rotFor(sim); if (r !== (L.pitch.rot || 0)) { L.pitch.rot = r; L.pitch.resize(); if (L.joyU) { const w = screenToWorld(L.joyU.x, L.joyU.y); sim.input.jx = w.x; sim.input.jy = w.y; } } }
   liveSubCheck(M, sim, L.side);
   if (sim.waiting && !sim.done) { L.waitT += 1 / 60; if (L.waitT > 1.6) { L.waitT = 0; sim.resume(); } }
   const h = document.getElementById('lv-hud'); if (h) h.innerHTML = hudHTML();
@@ -367,7 +395,9 @@ function clubKits(L) {
 screen('clive', {
   render() {
     if (!L) return { title: 'Mecz', body: empty('Brak meczu.'), cls: 'nofoot' };
+    const view = liveView();
     const body = `<div class="lv-wrap"><div id="lv-hud" class="lv-hud">${hudHTML()}</div><canvas id="lv-pitch" class="lv-pitch" aria-label="Boisko"></canvas>
+      ${view !== '2d' ? '<canvas id="lv-radar" class="lv-radar" width="168" height="112" aria-label="Minimapa"></canvas><div id="lv-load" class="lv-load"><div class="lv-load-box"><b>Wczytywanie stadionu 3D</b><div class="bar mid"><i id="lv-load-bar" style="width:5%"></i></div><span class="small">Modele piłkarzy i animacje</span></div></div>' : ''}
       <div class="lv-ctl">
         <div id="lv-zone" class="lv-zone"><div id="lv-joy" class="lv-joy"><div id="lv-knob" class="lv-knob"></div></div></div>
         <div class="lv-btns">
@@ -377,12 +407,42 @@ screen('clive', {
           <button class="lv-b lv-lob" data-lv="lob" id="lv-b-lob">Długie</button>
         </div>
       </div>
-      <div class="lv-bar"><button class="btn ghost small" data-a="lv.pause" id="lv-pause">${icon('pause')} Pauza</button><button class="btn ghost small" data-a="lv.rate" id="lv-rate">Tempo ${L.rate}×</button><button class="btn ghost small" data-a="lv.cam" id="lv-cam">${icon('search')} ${ZOOMS[clamp(getSettings().liveZoom ?? 2, 0, ZOOMS.length - 1)][1]}</button><button class="btn ghost small" data-a="lv.sim">Symuluj</button></div></div>`;
+      <div class="lv-bar"><button class="btn ghost small" data-a="lv.pause" id="lv-pause">${icon('pause')} Pauza</button><button class="btn ghost small" data-a="lv.rate" id="lv-rate">Tempo ${L.rate}×</button><button class="btn ghost small" data-a="lv.view" id="lv-view">${VIEW_NAMES[view]}</button>${view === '2d' ? `<button class="btn ghost small" data-a="lv.cam" id="lv-cam">${icon('search')} ${ZOOMS[clamp(getSettings().liveZoom ?? 2, 0, ZOOMS.length - 1)][1]}</button>` : ''}<button class="btn ghost small" data-a="lv.sim">Symuluj</button></div></div>`;
     return { title: M.title, sub: M.line, body, back: false, cls: 'nofoot live-view', noHeader: true, appCls: 'live-app' };
   },
   mount(root) {
     const cv = root.querySelector('#lv-pitch');
     if (!L || !cv) return;
+    const view = liveView();
+    // zmiana rodzaju widoku (2D ↔ 3D) wymaga nowego canvasu i nowego widoku
+    if (L.pitch && (!!L.pitch.is3d !== (view !== '2d') || (L.pitch.is3d && L.pitch.cv !== cv))) { L.pitch.destroy(); L.pitch = null; }
+    if (!L.pitch && view !== '2d') {
+      orient(true);
+      const me = myLookFor(PC().me.look || {});
+      // konstruktor ustawia stroje meczowe, potem barwy klubów
+      const p3 = new Match3D(cv, L.sim, { frame: liveFrame, mode: view, quality: clamp(getSettings().live3dQ ?? 1, 0, 2), myVariant: me.variant, myLook: me.look, radar: root.querySelector('#lv-radar') });
+      clubKits(L);
+      p3.setRate(L.rate);
+      L.pitch = p3;
+      L.own = undefined;
+      bindLive(root);
+      bindLook(root, p3);
+      p3.load((f) => { const b = document.getElementById('lv-load-bar'); if (b) b.style.width = `${Math.round(5 + f * 95)}%`; }).then((ok) => {
+        const ld = document.getElementById('lv-load');
+        if (ld) ld.remove();
+        if (!L || L.pitch !== p3) return;
+        if (!ok) {
+          // brak WebGL albo błąd wczytywania: mecz toczy się dalej w widoku 2D
+          toast('Widok 3D niedostępny na tym urządzeniu. Włączam widok 2D.', 'bad');
+          const st = getSettings(); st.liveView = '2d'; setSettings(st);
+          p3.destroy(); L.pitch = null; rerender();
+          return;
+        }
+        if (!L.paused) p3.play();
+      });
+      return;
+    }
+    if (L.pitch && L.pitch.is3d) { bindLive(root); bindLook(root, L.pitch); L.own = undefined; if (!L.paused && L.pitch.ready) L.pitch.play(); return; }
     if (!L.pitch) {
       orient(true);
       L.pitch = new Pitch2D(cv, L.sim, { frame: liveFrame });
@@ -866,6 +926,16 @@ actions({
     L.paused = !L.paused;
     if (L.paused) L.pitch.pause(); else L.pitch.play();
     const b = document.getElementById('lv-pause'); if (b) b.innerHTML = L.paused ? `${icon('play')} Graj` : `${icon('pause')} Pauza`;
+  },
+  'lv.view': () => {
+    if (!L) return;
+    const cur = liveView();
+    const next = VIEW_ORDER[(VIEW_ORDER.indexOf(cur) + 1) % VIEW_ORDER.length];
+    const st = getSettings(); st.liveView = next; setSettings(st);
+    // z oczu ↔ kamera TV: ten sam widok 3D, tylko inna kamera
+    if (L.pitch && L.pitch.is3d && next !== '2d') { L.pitch.mode = next; const b = document.getElementById('lv-view'); if (b) b.textContent = VIEW_NAMES[next]; return; }
+    if (L.pitch) { L.pitch.destroy(); L.pitch = null; }
+    rerender();
   },
   'lv.cam': () => {
     if (!L || !L.pitch) return;

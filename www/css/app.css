@@ -774,3 +774,9 @@ tr.tap:active, .tap:active { opacity: 0.8; }
 .tag.t-unl { background: rgba(60, 220, 160, 0.2); color: #8ff0c8; }
 .tag.t-intl { background: rgba(255, 255, 255, 0.08); color: var(--muted); }
 .row.sch-info { padding-top: 6px; padding-bottom: 6px; }
+
+/* mecz 3D: minimapa i ekran wczytywania */
+.lv-radar { position: absolute; top: calc(var(--sat, 0px) + 46px); right: 10px; width: 168px; height: 112px; z-index: 3; border-radius: 8px; pointer-events: none; opacity: 0.92; }
+.lv-load { position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center; background: rgba(6, 18, 10, 0.86); }
+.lv-load-box { width: min(320px, 80vw); text-align: center; color: #fff; display: flex; flex-direction: column; gap: 10px; }
+.lv-load-box .bar { height: 8px; }

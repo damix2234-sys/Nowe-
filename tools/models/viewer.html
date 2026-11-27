@@ -1,0 +1,57 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Podgląd modelu</title>
+<style>html,body{margin:0;background:#5a7a9a;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const q = new URLSearchParams(location.search);
+const file = q.get('m') || '../../www/models/players/p0.glb';
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(innerWidth, innerHeight); renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xdfefff, 0x445533, 1.4));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(2, 5, 4); scene.add(sun);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(3, 48), new THREE.MeshStandardMaterial({ color: 0x2f7d3c })); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+const cam = new THREE.PerspectiveCamera(Number(q.get('fov') || 30), innerWidth / innerHeight, 0.05, 100);
+window.__ready = false;
+new GLTFLoader().load(file, (g) => {
+  const m = g.scene; scene.add(m);
+  const kit = { kit_shirt: 0xc8102e, kit_trim: 0xffffff, kit_shorts: 0xffffff, kit_socks: 0xc8102e, kit_boots: 0x111111, gk_shirt: 0x1f9d55, gk_trim: 0x111111, gk_gloves: 0xeeeeee };
+  const gk = q.get('gk') === '1';
+  m.traverse((o) => {
+    if (!o.isMesh) return;
+    o.frustumCulled = false;
+    const n = o.material.name;
+    if (kit[n] != null) o.material.color.setHex(kit[n]);
+    if (n.startsWith('kit_decal')) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256; const x = c.getContext('2d');
+      x.fillStyle = '#fff'; x.textAlign = 'center';
+      if (n === 'kit_decal_back') { x.font = 'bold 34px sans-serif'; x.fillText('KOWALSKI', 128, 52); x.font = 'bold 150px sans-serif'; x.fillText('9', 128, 210); }
+      else { x.font = 'bold 40px sans-serif'; x.fillText('9', 128, 120); x.beginPath(); x.arc(70, 60, 24, 0, 7); x.fill(); }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; o.material.map = t; o.material.transparent = true; o.material.needsUpdate = true;
+    }
+    const nm = (o.parent && !o.parent.isBone && o.parent.type === 'Group' && o.parent.name) ? o.parent.name : o.name;
+    const top = nm.replace(/_\d+$/, '');
+    const lod = q.get('lod') === '1';
+    const isL = top.endsWith('_lod1');
+    const t0 = top.replace('_lod1', '');
+    if (lod !== isL && !['hair'].includes(top)) o.visible = false;
+    if (lod && ['eyes', 'eyebrows', 'eyelashes'].includes(top)) o.visible = false;
+    if (gk && ['kit_shirt', 'body_forearms', 'kit_decal_front'].includes(t0)) o.visible = false;
+    if (!gk && ['gk_shirt', 'gk_gloves', 'gk_decal_back'].includes(t0)) o.visible = false;
+  });
+  window.__model = m; window.__ready = true; render();
+});
+const view = q.get('v') || 'front';
+function render() {
+  const h = Number(q.get('h') || 1.0), d = Number(q.get('d') || 4.2);
+  const a = { front: 0, back: Math.PI, left: Math.PI / 2, right: -Math.PI / 2, q: Math.PI / 4 }[view] ?? 0;
+  cam.position.set(Math.sin(a) * d, h, Math.cos(a) * d); cam.lookAt(0, Number(q.get('ty') || 0.95), 0);
+  renderer.render(scene, cam);
+}
+window.__render = render;
+</script></body></html>

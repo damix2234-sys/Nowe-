@@ -1,0 +1,4462 @@
+[
+ {
+  "id": "p0",
+  "height": 1.829,
+  "eyes": [
+   0,
+   1.756,
+   0.142
+  ],
+  "hips": [
+   0,
+   1.0055,
+   0.0073
+  ],
+  "skeleton": {
+   "Hips": {
+    "parent": null,
+    "head": [
+     0,
+     1.00553,
+     0.00731
+    ],
+    "tail": [
+     0,
+     1.09326,
+     -0.02555
+    ]
+   },
+   "LowerBack": {
+    "parent": "Hips",
+    "head": [
+     0,
+     1.09326,
+     -0.02555
+    ],
+    "tail": [
+     0,
+     1.2229,
+     -0.02414
+    ]
+   },
+   "Spine": {
+    "parent": "LowerBack",
+    "head": [
+     0,
+     1.2229,
+     -0.02414
+    ],
+    "tail": [
+     0,
+     1.36636,
+     -0.0468
+    ]
+   },
+   "Spine1": {
+    "parent": "Spine",
+    "head": [
+     0,
+     1.36636,
+     -0.0468
+    ],
+    "tail": [
+     0,
+     1.58159,
+     0.01535
+    ]
+   },
+   "Neck": {
+    "parent": "Spine1",
+    "head": [
+     0,
+     1.58159,
+     0.01535
+    ],
+    "tail": [
+     0.00477,
+     1.62317,
+     0.03329
+    ]
+   },
+   "Neck1": {
+    "parent": "Neck",
+    "head": [
+     0.00477,
+     1.62317,
+     0.03329
+    ],
+    "tail": [
+     0,
+     1.68108,
+     0.04732
+    ]
+   },
+   "Head": {
+    "parent": "Neck1",
+    "head": [
+     0,
+     1.68108,
+     0.04732
+    ],
+    "tail": [
+     0,
+     1.83884,
+     0.04677
+    ]
+   },
+   "LHipJoint": {
+    "parent": "Hips",
+    "head": [
+     0,
+     1.00553,
+     0.00731
+    ],
+    "tail": [
+     0.11264,
+     0.99868,
+     -0.00346
+    ]
+   },
+   "LeftShoulder": {
+    "parent": "Spine1",
+    "head": [
+     0.02378,
+     1.50431,
+     0.0285
+    ],
+    "tail": [
+     0.21026,
+     1.4748,
+     0.02226
+    ]
+   },
+   "LeftArm": {
+    "parent": "LeftShoulder",
+    "head": [
+     0.21026,
+     1.4748,
+     0.02226
+    ],
+    "tail": [
+     0.38569,
+     1.27371,
+     0.02113
+    ]
+   },
+   "LeftForeArm": {
+    "parent": "LeftArm",
+    "head": [
+     0.38569,
+     1.27371,
+     0.02113
+    ],
+    "tail": [
+     0.52327,
+     1.14242,
+     0.21588
+    ]
+   },
+   "LeftHand": {
+    "parent": "LeftForeArm",
+    "head": [
+     0.52327,
+     1.14242,
+     0.21588
+    ],
+    "tail": [
+     0.5364,
+     1.12593,
+     0.24714
+    ]
+   },
+   "LThumb": {
+    "parent": "LeftHand",
+    "head": [
+     0.52542,
+     1.13602,
+     0.2671
+    ],
+    "tail": [
+     0.501,
+     1.12664,
+     0.29116
+    ]
+   },
+   "LeftFingerBase": {
+    "parent": "LeftHand",
+    "head": [
+     0.5364,
+     1.12593,
+     0.24714
+    ],
+    "tail": [
+     0.55511,
+     1.10052,
+     0.32576
+    ]
+   },
+   "LeftUpLeg": {
+    "parent": "LHipJoint",
+    "head": [
+     0.11264,
+     0.99868,
+     -0.00346
+    ],
+    "tail": [
+     0.15255,
+     0.54125,
+     0.03163
+    ]
+   },
+   "LeftLeg": {
+    "parent": "LeftUpLeg",
+    "head": [
+     0.15255,
+     0.54125,
+     0.03163
+    ],
+    "tail": [
+     0.20209,
+     0.08741,
+     0.01732
+    ]
+   },
+   "LeftFoot": {
+    "parent": "LeftLeg",
+    "head": [
+     0.20209,
+     0.08741,
+     0.01732
+    ],
+    "tail": [
+     0.21616,
+     0.0397,
+     0.16609
+    ]
+   },
+   "LeftHandFinger1": {
+    "parent": "LeftFingerBase",
+    "head": [
+     0.55511,
+     1.10052,
+     0.32576
+    ],
+    "tail": [
+     0.55866,
+     1.08376,
+     0.35008
+    ]
+   },
+   "LeftToeBase": {
+    "parent": "LeftFoot",
+    "head": [
+     0.21616,
+     0.0397,
+     0.16609
+    ],
+    "tail": [
+     0.21664,
+     0.03705,
+     0.18786
+    ]
+   },
+   "RHipJoint": {
+    "parent": "Hips",
+    "head": [
+     0,
+     1.00553,
+     0.00731
+    ],
+    "tail": [
+     -0.11264,
+     0.99868,
+     -0.00346
+    ]
+   },
+   "RightShoulder": {
+    "parent": "Spine1",
+    "head": [
+     -0.02378,
+     1.50431,
+     0.0285
+    ],
+    "tail": [
+     -0.21026,
+     1.4748,
+     0.02226
+    ]
+   },
+   "RightArm": {
+    "parent": "RightShoulder",
+    "head": [
+     -0.21026,
+     1.4748,
+     0.02226
+    ],
+    "tail": [
+     -0.38569,
+     1.27371,
+     0.02113
+    ]
+   },
+   "RightForeArm": {
+    "parent": "RightArm",
+    "head": [
+     -0.38569,
+     1.27371,
+     0.02113
+    ],
+    "tail": [
+     -0.52327,
+     1.14242,
+     0.21588
+    ]
+   },
+   "RightHand": {
+    "parent": "RightForeArm",
+    "head": [
+     -0.52327,
+     1.14242,
+     0.21588
+    ],
+    "tail": [
+     -0.5364,
+     1.12592,
+     0.24714
+    ]
+   },
+   "RThumb": {
+    "parent": "RightHand",
+    "head": [
+     -0.52542,
+     1.13602,
+     0.2671
+    ],
+    "tail": [
+     -0.501,
+     1.12664,
+     0.29116
+    ]
+   },
+   "RightFingerBase": {
+    "parent": "RightHand",
+    "head": [
+     -0.5364,
+     1.12592,
+     0.24714
+    ],
+    "tail": [
+     -0.55511,
+     1.10052,
+     0.32576
+    ]
+   },
+   "RightUpLeg": {
+    "parent": "RHipJoint",
+    "head": [
+     -0.11264,
+     0.99868,
+     -0.00346
+    ],
+    "tail": [
+     -0.15255,
+     0.54125,
+     0.03163
+    ]
+   },
+   "RightLeg": {
+    "parent": "RightUpLeg",
+    "head": [
+     -0.15255,
+     0.54125,
+     0.03163
+    ],
+    "tail": [
+     -0.20209,
+     0.08741,
+     0.01732
+    ]
+   },
+   "RightFoot": {
+    "parent": "RightLeg",
+    "head": [
+     -0.20209,
+     0.08741,
+     0.01732
+    ],
+    "tail": [
+     -0.21616,
+     0.0397,
+     0.16609
+    ]
+   },
+   "RightHandFinger1": {
+    "parent": "RightFingerBase",
+    "head": [
+     -0.55511,
+     1.10052,
+     0.32576
+    ],
+    "tail": [
+     -0.55866,
+     1.08376,
+     0.35008
+    ]
+   },
+   "RightToeBase": {
+    "parent": "RightFoot",
+    "head": [
+     -0.21616,
+     0.0397,
+     0.16609
+    ],
+    "tail": [
+     -0.21664,
+     0.03705,
+     0.18786
+    ]
+   }
+  },
+  "tris": {
+   "body": 9956,
+   "body_forearms": 7992,
+   "kit_shirt": 3752,
+   "kit_decal_back": 450,
+   "kit_decal_front": 1096,
+   "kit_shorts": 1384,
+   "kit_socks": 764,
+   "kit_boots": 3472,
+   "gk_shirt": 5100,
+   "gk_decal_back": 450,
+   "gk_gloves": 6606,
+   "body_lod1": 1300,
+   "body_forearms_lod1": 1238,
+   "kit_shirt_lod1": 552,
+   "kit_decal_back_lod1": 68,
+   "kit_shorts_lod1": 180,
+   "kit_socks_lod1": 96,
+   "kit_boots_lod1": 624,
+   "gk_shirt_lod1": 648,
+   "gk_decal_back_lod1": 68,
+   "gk_gloves_lod1": 1100,
+   "eyes": 2040,
+   "eyebrows": 192,
+   "eyelashes": 368,
+   "hair": 3344
+  }
+ },
+ {
+  "id": "p1",
+  "height": 1.877,
+  "eyes": [
+   0,
+   1.797,
+   0.141
+  ],
+  "hips": [
+   0,
+   1.0314,
+   0.0075
+  ],
+  "skeleton": {
+   "Hips": {
+    "parent": null,
+    "head": [
+     0,
+     1.03139,
+     0.00754
+    ],
+    "tail": [
+     0,
+     1.12039,
+     -0.02579
+    ]
+   },
+   "LowerBack": {
+    "parent": "Hips",
+    "head": [
+     0,
+     1.12039,
+     -0.02579
+    ],
+    "tail": [
+     0,
+     1.25502,
+     -0.02416
+    ]
+   },
+   "Spine": {
+    "parent": "LowerBack",
+    "head": [
+     0,
+     1.25502,
+     -0.02416
+    ],
+    "tail": [
+     0,
+     1.40193,
+     -0.04723
+    ]
+   },
+   "Spine1": {
+    "parent": "Spine",
+    "head": [
+     0,
+     1.40193,
+     -0.04723
+    ],
+    "tail": [
+     0,
+     1.62067,
+     0.01554
+    ]
+   },
+   "Neck": {
+    "parent": "Spine1",
+    "head": [
+     0,
+     1.62067,
+     0.01554
+    ],
+    "tail": [
+     0.00337,
+     1.66393,
+     0.03226
+    ]
+   },
+   "Neck1": {
+    "parent": "Neck",
+    "head": [
+     0.00337,
+     1.66393,
+     0.03226
+    ],
+    "tail": [
+     0,
+     1.72211,
+     0.04558
+    ]
+   },
+   "Head": {
+    "parent": "Neck1",
+    "head": [
+     0,
+     1.72211,
+     0.04558
+    ],
+    "tail": [
+     0,
+     1.8822,
+     0.04499
+    ]
+   },
+   "LHipJoint": {
+    "parent": "Hips",
+    "head": [
+     0,
+     1.03139,
+     0.00754
+    ],
+    "tail": [
+     0.11446,
+     1.0242,
+     -0.00334
+    ]
+   },
+   "LeftShoulder": {
+    "parent": "Spine1",
+    "head": [
+     0.0242,
+     1.54214,
+     0.02955
+    ],
+    "tail": [
+     0.21101,
+     1.5122,
+     0.02256
+    ]
+   },
+   "LeftArm": {
+    "parent": "LeftShoulder",
+    "head": [
+     0.21101,
+     1.5122,
+     0.02256
+    ],
+    "tail": [
+     0.39151,
+     1.3048,
+     0.02227
+    ]
+   },
+   "LeftForeArm": {
+    "parent": "LeftArm",
+    "head": [
+     0.39151,
+     1.3048,
+     0.02227
+    ],
+    "tail": [
+     0.53187,
+     1.17065,
+     0.22131
+    ]
+   },
+   "LeftHand": {
+    "parent": "LeftForeArm",
+    "head": [
+     0.53187,
+     1.17065,
+     0.22131
+    ],
+    "tail": [
+     0.54518,
+     1.1537,
+     0.25322
+    ]
+   },
+   "LThumb": {
+    "parent": "LeftHand",
+    "head": [
+     0.53398,
+     1.16399,
+     0.27357
+    ],
+    "tail": [
+     0.50915,
+     1.1544,
+     0.29815
+    ]
+   },
+   "LeftFingerBase": {
+    "parent": "LeftHand",
+    "head": [
+     0.54518,
+     1.1537,
+     0.25322
+    ],
+    "tail": [
+     0.56423,
+     1.12774,
+     0.3334
+    ]
+   },
+   "LeftUpLeg": {
+    "parent": "LHipJoint",
+    "head": [
+     0.11446,
+     1.0242,
+     -0.00334
+    ],
+    "tail": [
+     0.15573,
+     0.55013,
+     0.03216
+    ]
+   },
+   "LeftLeg": {
+    "parent": "LeftUpLeg",
+    "head": [
+     0.15573,
+     0.55013,
+     0.03216
+    ],
+    "tail": [
+     0.20553,
+     0.08927,
+     0.01636
+    ]
+   },
+   "LeftFoot": {
+    "parent": "LeftLeg",
+    "head": [
+     0.20553,
+     0.08927,
+     0.01636
+    ],
+    "tail": [
+     0.21994,
+     0.04009,
+     0.16881
+    ]
+   },
+   "LeftHandFinger1": {
+    "parent": "LeftFingerBase",
+    "head": [
+     0.56423,
+     1.12774,
+     0.3334
+    ],
+    "tail": [
+     0.56786,
+     1.11066,
+     0.35823
+    ]
+   },
+   "LeftToeBase": {
+    "parent": "LeftFoot",
+    "head": [
+     0.21994,
+     0.04009,
+     0.16881
+    ],
+    "tail": [
+     0.22043,
+     0.0374,
+     0.19112
+    ]
+   },
+   "RHipJoint": {
+    "parent": "Hips",
+    "head": [
+     0,
+     1.03139,
+     0.00754
+    ],
+    "tail": [
+     -0.11446,
+     1.0242,
+     -0.00334
+    ]
+   },
+   "RightShoulder": {
+    "parent": "Spine1",
+    "head": [
+     -0.0242,
+     1.54214,
+     0.02955
+    ],
+    "tail": [
+     -0.21101,
+     1.5122,
+     0.02256
+    ]
+   },
+   "RightArm": {
+    "parent": "RightShoulder",
+    "head": [
+     -0.21101,
+     1.5122,
+     0.02256
+    ],
+    "tail": [
+     -0.39151,
+     1.3048,
+     0.02227
+    ]
+   },
+   "RightForeArm": {
+    "parent": "RightArm",
+    "head": [
+     -0.39151,
+     1.3048,
+     0.02227
+    ],
+    "tail": [
+     -0.53187,
+     1.17065,
+     0.22131
+    ]
+   },
+   "RightHand": {
+    "parent": "RightForeArm",
+    "head": [
+     -0.53187,
+     1.17065,
+     0.22131
+    ],
+    "tail": [
+     -0.54518,
+     1.1537,
+     0.25322
+    ]
+   },
+   "RThumb": {
+    "parent": "RightHand",
+    "head": [
+     -0.53398,
+     1.16399,
+     0.27357
+    ],
+    "tail": [
+     -0.50915,
+     1.1544,
+     0.29815
+    ]
+   },
+   "RightFingerBase": {
+    "parent": "RightHand",
+    "head": [
+     -0.54518,
+     1.1537,
+     0.25322
+    ],
+    "tail": [
+     -0.56423,
+     1.12774,
+     0.3334
+    ]
+   },
+   "RightUpLeg": {
+    "parent": "RHipJoint",
+    "head": [
+     -0.11446,
+     1.0242,
+     -0.00334
+    ],
+    "tail": [
+     -0.15573,
+     0.55013,
+     0.03216
+    ]
+   },
+   "RightLeg": {
+    "parent": "RightUpLeg",
+    "head": [
+     -0.15573,
+     0.55013,
+     0.03216
+    ],
+    "tail": [
+     -0.20553,
+     0.08927,
+     0.01636
+    ]
+   },
+   "RightFoot": {
+    "parent": "RightLeg",
+    "head": [
+     -0.20553,
+     0.08927,
+     0.01636
+    ],
+    "tail": [
+     -0.21994,
+     0.04009,
+     0.16881
+    ]
+   },
+   "RightHandFinger1": {
+    "parent": "RightFingerBase",
+    "head": [
+     -0.56423,
+     1.12774,
+     0.3334
+    ],
+    "tail": [
+     -0.56786,
+     1.11066,
+     0.35823
+    ]
+   },
+   "RightToeBase": {
+    "parent": "RightFoot",
+    "head": [
+     -0.21994,
+     0.04009,
+     0.16881
+    ],
+    "tail": [
+     -0.22043,
+     0.0374,
+     0.19112
+    ]
+   }
+  },
+  "tris": {
+   "body": 10000,
+   "body_forearms": 7940,
+   "kit_shirt": 3748,
+   "kit_decal_back": 446,
+   "kit_decal_front": 1088,
+   "kit_shorts": 1360,
+   "kit_socks": 764,
+   "kit_boots": 3472,
+   "gk_shirt": 5092,
+   "gk_decal_back": 446,
+   "gk_gloves": 6586,
+   "body_lod1": 1318,
+   "body_forearms_lod1": 1220,
+   "kit_shirt_lod1": 552,
+   "kit_decal_back_lod1": 68,
+   "kit_shorts_lod1": 180,
+   "kit_socks_lod1": 96,
+   "kit_boots_lod1": 624,
+   "gk_shirt_lod1": 648,
+   "gk_decal_back_lod1": 68,
+   "gk_gloves_lod1": 1100,
+   "eyes": 2040,
+   "eyebrows": 192,
+   "eyelashes": 368,
+   "hair": 1050
+  }
+ },
+ {
+  "id": "p2",
+  "height": 1.945,
+  "eyes": [
+   0,
+   1.848,
+   0.154
+  ],
+  "hips": [
+   0,
+   1.062,
+   0.0079
+  ],
+  "skeleton": {
+   "Hips": {
+    "parent": null,
+    "head": [
+     0,
+     1.06196,
+     0.00788
+    ],
+    "tail": [
+     0,
+     1.15203,
+     -0.02649
+    ]
+   },
+   "LowerBack": {
+    "parent": "Hips",
+    "head": [
+     0,
+     1.15203,
+     -0.02649
+    ],
+    "tail": [
+     0,
+     1.28847,
+     -0.02504
+    ]
+   },
+   "Spine": {
+    "parent": "LowerBack",
+    "head": [
+     0,
+     1.28847,
+     -0.02504
+    ],
+    "tail": [
+     0,
+     1.43956,
+     -0.04865
+    ]
+   },
+   "Spine1": {
+    "parent": "Spine",
+    "head": [
+     0,
+     1.43956,
+     -0.04865
+    ],
+    "tail": [
+     0,
+     1.66587,
+     0.01593
+    ]
+   },
+   "Neck": {
+    "parent": "Spine1",
+    "head": [
+     0,
+     1.66587,
+     0.01593
+    ],
+    "tail": [
+     0.00528,
+     1.70942,
+     0.0309
+    ]
+   },
+   "Neck1": {
+    "parent": "Neck",
+    "head": [
+     0.00528,
+     1.70942,
+     0.0309
+    ],
+    "tail": [
+     0,
+     1.77279,
+     0.05898
+    ]
+   },
+   "Head": {
+    "parent": "Neck1",
+    "head": [
+     0,
+     1.77279,
+     0.05898
+    ],
+    "tail": [
+     0,
+     1.93311,
+     0.0564
+    ]
+   },
+   "LHipJoint": {
+    "parent": "Hips",
+    "head": [
+     0,
+     1.06196,
+     0.00788
+    ],
+    "tail": [
+     0.11781,
+     1.05426,
+     -0.00343
+    ]
+   },
+   "LeftShoulder": {
+    "parent": "Spine1",
+    "head": [
+     0.02501,
+     1.58493,
+     0.0313
+    ],
+    "tail": [
+     0.21813,
+     1.55426,
+     0.02309
+    ]
+   },
+   "LeftArm": {
+    "parent": "LeftShoulder",
+    "head": [
+     0.21813,
+     1.55426,
+     0.02309
+    ],
+    "tail": [
+     0.40472,
+     1.34158,
+     0.02249
+    ]
+   },
+   "LeftForeArm": {
+    "parent": "LeftArm",
+    "head": [
+     0.40472,
+     1.34158,
+     0.02249
+    ],
+    "tail": [
+     0.55699,
+     1.19331,
+     0.2448
+    ]
+   },
+   "LeftHand": {
+    "parent": "LeftForeArm",
+    "head": [
+     0.55699,
+     1.19331,
+     0.2448
+    ],
+    "tail": [
+     0.56925,
+     1.17482,
+     0.27714
+    ]
+   },
+   "LThumb": {
+    "parent": "LeftHand",
+    "head": [
+     0.55769,
+     1.18541,
+     0.29806
+    ],
+    "tail": [
+     0.53326,
+     1.17606,
+     0.32383
+    ]
+   },
+   "LeftFingerBase": {
+    "parent": "LeftHand",
+    "head": [
+     0.56925,
+     1.17482,
+     0.27714
+    ],
+    "tail": [
+     0.58929,
+     1.1479,
+     0.36005
+    ]
+   },
+   "LeftUpLeg": {
+    "parent": "LHipJoint",
+    "head": [
+     0.11781,
+     1.05426,
+     -0.00343
+    ],
+    "tail": [
+     0.15905,
+     0.59148,
+     0.03308
+    ]
+   },
+   "LeftLeg": {
+    "parent": "LeftUpLeg",
+    "head": [
+     0.15905,
+     0.59148,
+     0.03308
+    ],
+    "tail": [
+     0.22461,
+     0.09242,
+     0.01602
+    ]
+   },
+   "LeftFoot": {
+    "parent": "LeftLeg",
+    "head": [
+     0.22461,
+     0.09242,
+     0.01602
+    ],
+    "tail": [
+     0.24221,
+     0.04161,
+     0.17443
+    ]
+   },
+   "LeftHandFinger1": {
+    "parent": "LeftFingerBase",
+    "head": [
+     0.58929,
+     1.1479,
+     0.36005
+    ],
+    "tail": [
+     0.59344,
+     1.13093,
+     0.38573
+    ]
+   },
+   "LeftToeBase": {
+    "parent": "LeftFoot",
+    "head": [
+     0.24221,
+     0.04161,
+     0.17443
+    ],
+    "tail": [
+     0.24268,
+     0.03918,
+     0.19728
+    ]
+   },
+   "RHipJoint": {
+    "parent": "Hips",
+    "head": [
+     0,
+     1.06196,
+     0.00788
+    ],
+    "tail": [
+     -0.11781,
+     1.05426,
+     -0.00343
+    ]
+   },
+   "RightShoulder": {
+    "parent": "Spine1",
+    "head": [
+     -0.02501,
+     1.58493,
+     0.0313
+    ],
+    "tail": [
+     -0.21813,
+     1.55426,
+     0.02309
+    ]
+   },
+   "RightArm": {
+    "parent": "RightShoulder",
+    "head": [
+     -0.21813,
+     1.55426,
+     0.02309
+    ],
+    "tail": [
+     -0.40472,
+     1.34158,
+     0.02249
+    ]
+   },
+   "RightForeArm": {
+    "parent": "RightArm",
+    "head": [
+     -0.40472,
+     1.34158,
+     0.02249
+    ],
+    "tail": [
+     -0.55699,
+     1.19331,
+     0.2448
+    ]
+   },
+   "RightHand": {
+    "parent": "RightForeArm",
+    "head": [
+     -0.55699,
+     1.19331,
+     0.2448
+    ],
+    "tail": [
+     -0.56925,
+     1.17482,
+     0.27714
+    ]
+   },
+   "RThumb": {
+    "parent": "RightHand",
+    "head": [
+     -0.55769,
+     1.18541,
+     0.29806
+    ],
+    "tail": [
+     -0.53326,
+     1.17606,
+     0.32383
+    ]
+   },
+   "RightFingerBase": {
+    "parent": "RightHand",
+    "head": [
+     -0.56925,
+     1.17482,
+     0.27714
+    ],
+    "tail": [
+     -0.58929,
+     1.1479,
+     0.36005
+    ]
+   },
+   "RightUpLeg": {
+    "parent": "RHipJoint",
+    "head": [
+     -0.11781,
+     1.05426,
+     -0.00343
+    ],
+    "tail": [
+     -0.15905,
+     0.59148,
+     0.03308
+    ]
+   },
+   "RightLeg": {
+    "parent": "RightUpLeg",
+    "head": [
+     -0.15905,
+     0.59148,
+     0.03308
+    ],
+    "tail": [
+     -0.22461,
+     0.09242,
+     0.01602
+    ]
+   },
+   "RightFoot": {
+    "parent": "RightLeg",
+    "head": [
+     -0.22461,
+     0.09242,
+     0.01602
+    ],
+    "tail": [
+     -0.24221,
+     0.04161,
+     0.17443
+    ]
+   },
+   "RightHandFinger1": {
+    "parent": "RightFingerBase",
+    "head": [
+     -0.58929,
+     1.1479,
+     0.36005
+    ],
+    "tail": [
+     -0.59344,
+     1.13093,
+     0.38573
+    ]
+   },
+   "RightToeBase": {
+    "parent": "RightFoot",
+    "head": [
+     -0.24221,
+     0.04161,
+     0.17443
+    ],
+    "tail": [
+     -0.24268,
+     0.03918,
+     0.19728
+    ]
+   }
+  },
+  "tris": {
+   "body": 10168,
+   "body_forearms": 7884,
+   "kit_shirt": 3720,
+   "kit_decal_back": 442,
+   "kit_decal_front": 1064,
+   "kit_shorts": 1372,
+   "kit_socks": 768,
+   "kit_boots": 3472,
+   "gk_shirt": 5064,
+   "gk_decal_back": 442,
+   "gk_gloves": 6514,
+   "body_lod1": 1328,
+   "body_forearms_lod1": 1210,
+   "kit_shirt_lod1": 544,
+   "kit_decal_back_lod1": 64,
+   "kit_shorts_lod1": 180,
+   "kit_socks_lod1": 96,
+   "kit_boots_lod1": 624,
+   "gk_shirt_lod1": 644,
+   "gk_decal_back_lod1": 64,
+   "gk_gloves_lod1": 1088,
+   "eyes": 2040,
+   "eyebrows": 192,
+   "eyelashes": 368,
+   "hair": 1922
+  }
+ },
+ {
+  "id": "p3",
+  "height": 1.9,
+  "eyes": [
+   0,
+   1.811,
+   0.144
+  ],
+  "hips": [
+   0,
+   1.0346,
+   0.0074
+  ],
+  "skeleton": {
+   "Hips": {
+    "parent": null,
+    "head": [
+     0,
+     1.03458,
+     0.00744
+    ],
+    "tail": [
+     0,
+     1.12497,
+     -0.02644
+    ]
+   },
+   "LowerBack": {
+    "parent": "Hips",
+    "head": [
+     0,
+     1.12497,
+     -0.02644
+    ],
+    "tail": [
+     0,
+     1.26178,
+     -0.02498
+    ]
+   },
+   "Spine": {
+    "parent": "LowerBack",
+    "head": [
+     0,
+     1.26178,
+     -0.02498
+    ],
+    "tail": [
+     0,
+     1.40949,
+     -0.04839
+    ]
+   },
+   "Spine1": {
+    "parent": "Spine",
+    "head": [
+     0,
+     1.40949,
+     -0.04839
+    ],
+    "tail": [
+     0,
+     1.63103,
+     0.01573
+    ]
+   },
+   "Neck": {
+    "parent": "Spine1",
+    "head": [
+     0,
+     1.63103,
+     0.01573
+    ],
+    "tail": [
+     0.00479,
+     1.67628,
+     0.02571
+    ]
+   },
+   "Neck1": {
+    "parent": "Neck",
+    "head": [
+     0.00479,
+     1.67628,
+     0.02571
+    ],
+    "tail": [
+     0,
+     1.73579,
+     0.04902
+    ]
+   },
+   "Head": {
+    "parent": "Neck1",
+    "head": [
+     0,
+     1.73579,
+     0.04902
+    ],
+    "tail": [
+     0,
+     1.8944,
+     0.04677
+    ]
+   },
+   "LHipJoint": {
+    "parent": "Hips",
+    "head": [
+     0,
+     1.03458,
+     0.00744
+    ],
+    "tail": [
+     0.1162,
+     1.02786,
+     -0.00371
+    ]
+   },
+   "LeftShoulder": {
+    "parent": "Spine1",
+    "head": [
+     0.02459,
+     1.55134,
+     0.03029
+    ],
+    "tail": [
+     0.21031,
+     1.52073,
+     0.02272
+    ]
+   },
+   "LeftArm": {
+    "parent": "LeftShoulder",
+    "head": [
+     0.21031,
+     1.52073,
+     0.02272
+    ],
+    "tail": [
+     0.39164,
+     1.31312,
+     0.02164
+    ]
+   },
+   "LeftForeArm": {
+    "parent": "LeftArm",
+    "head": [
+     0.39164,
+     1.31312,
+     0.02164
+    ],
+    "tail": [
+     0.54013,
+     1.16901,
+     0.23739
+    ]
+   },
+   "LeftHand": {
+    "parent": "LeftForeArm",
+    "head": [
+     0.54013,
+     1.16901,
+     0.23739
+    ],
+    "tail": [
+     0.55242,
+     1.15108,
+     0.2692
+    ]
+   },
+   "LThumb": {
+    "parent": "LeftHand",
+    "head": [
+     0.54107,
+     1.16148,
+     0.28975
+    ],
+    "tail": [
+     0.51687,
+     1.15224,
+     0.31497
+    ]
+   },
+   "LeftFingerBase": {
+    "parent": "LeftHand",
+    "head": [
+     0.55242,
+     1.15108,
+     0.2692
+    ],
+    "tail": [
+     0.57207,
+     1.1247,
+     0.35058
+    ]
+   },
+   "LeftUpLeg": {
+    "parent": "LHipJoint",
+    "head": [
+     0.1162,
+     1.02786,
+     -0.00371
+    ],
+    "tail": [
+     0.15828,
+     0.57664,
+     0.03257
+    ]
+   },
+   "LeftLeg": {
+    "parent": "LeftUpLeg",
+    "head": [
+     0.15828,
+     0.57664,
+     0.03257
+    ],
+    "tail": [
+     0.21928,
+     0.09057,
+     0.01676
+    ]
+   },
+   "LeftFoot": {
+    "parent": "LeftLeg",
+    "head": [
+     0.21928,
+     0.09057,
+     0.01676
+    ],
+    "tail": [
+     0.23616,
+     0.04105,
+     0.17164
+    ]
+   },
+   "LeftHandFinger1": {
+    "parent": "LeftFingerBase",
+    "head": [
+     0.57207,
+     1.1247,
+     0.35058
+    ],
+    "tail": [
+     0.57608,
+     1.10794,
+     0.37577
+    ]
+   },
+   "LeftToeBase": {
+    "parent": "LeftFoot",
+    "head": [
+     0.23616,
+     0.04105,
+     0.17164
+    ],
+    "tail": [
+     0.23663,
+     0.03861,
+     0.19403
+    ]
+   },
+   "RHipJoint": {
+    "parent": "Hips",
+    "head": [
+     0,
+     1.03458,
+     0.00744
+    ],
+    "tail": [
+     -0.1162,
+     1.02786,
+     -0.00371
+    ]
+   },
+   "RightShoulder": {
+    "parent": "Spine1",
+    "head": [
+     -0.02459,
+     1.55134,
+     0.03029
+    ],
+    "tail": [
+     -0.2103,
+     1.52073,
+     0.02272
+    ]
+   },
+   "RightArm": {
+    "parent": "RightShoulder",
+    "head": [
+     -0.2103,
+     1.52073,
+     0.02272
+    ],
+    "tail": [
+     -0.39164,
+     1.31312,
+     0.02164
+    ]
+   },
+   "RightForeArm": {
+    "parent": "RightArm",
+    "head": [
+     -0.39164,
+     1.31312,
+     0.02164
+    ],
+    "tail": [
+     -0.54013,
+     1.16901,
+     0.23739
+    ]
+   },
+   "RightHand": {
+    "parent": "RightForeArm",
+    "head": [
+     -0.54013,
+     1.16901,
+     0.23739
+    ],
+    "tail": [
+     -0.55242,
+     1.15108,
+     0.2692
+    ]
+   },
+   "RThumb": {
+    "parent": "RightHand",
+    "head": [
+     -0.54107,
+     1.16148,
+     0.28975
+    ],
+    "tail": [
+     -0.51687,
+     1.15224,
+     0.31497
+    ]
+   },
+   "RightFingerBase": {
+    "parent": "RightHand",
+    "head": [
+     -0.55242,
+     1.15108,
+     0.2692
+    ],
+    "tail": [
+     -0.57207,
+     1.1247,
+     0.35058
+    ]
+   },
+   "RightUpLeg": {
+    "parent": "RHipJoint",
+    "head": [
+     -0.1162,
+     1.02786,
+     -0.00371
+    ],
+    "tail": [
+     -0.15828,
+     0.57664,
+     0.03257
+    ]
+   },
+   "RightLeg": {
+    "parent": "RightUpLeg",
+    "head": [
+     -0.15828,
+     0.57664,
+     0.03257
+    ],
+    "tail": [
+     -0.21928,
+     0.09057,
+     0.01676
+    ]
+   },
+   "RightFoot": {
+    "parent": "RightLeg",
+    "head": [
+     -0.21928,
+     0.09057,
+     0.01676
+    ],
+    "tail": [
+     -0.23616,
+     0.04105,
+     0.17164
+    ]
+   },
+   "RightHandFinger1": {
+    "parent": "RightFingerBase",
+    "head": [
+     -0.57207,
+     1.1247,
+     0.35058
+    ],
+    "tail": [
+     -0.57608,
+     1.10794,
+     0.37577
+    ]
+   },
+   "RightToeBase": {
+    "parent": "RightFoot",
+    "head": [
+     -0.23616,
+     0.04105,
+     0.17164
+    ],
+    "tail": [
+     -0.23663,
+     0.03861,
+     0.19403
+    ]
+   }
+  },
+  "tris": {
+   "body": 10124,
+   "body_forearms": 7920,
+   "kit_shirt": 3736,
+   "kit_decal_back": 446,
+   "kit_decal_front": 1092,
+   "kit_shorts": 1356,
+   "kit_socks": 768,
+   "kit_boots": 3472,
+   "gk_shirt": 5080,
+   "gk_decal_back": 446,
+   "gk_gloves": 6558,
+   "body_lod1": 1316,
+   "body_forearms_lod1": 1218,
+   "kit_shirt_lod1": 544,
+   "kit_decal_back_lod1": 68,
+   "kit_shorts_lod1": 180,
+   "kit_socks_lod1": 96,
+   "kit_boots_lod1": 624,
+   "gk_shirt_lod1": 640,
+   "gk_decal_back_lod1": 68,
+   "gk_gloves_lod1": 1094,
+   "eyes": 2040,
+   "eyebrows": 192,
+   "eyelashes": 368,
+   "hair": 2192
+  }
+ },
+ {
+  "id": "p4",
+  "height": 1.784,
+  "eyes": [
+   0,
+   1.7,
+   0.14
+  ],
+  "hips": [
+   0,
+   0.9677,
+   -0.0037
+  ],
+  "skeleton": {
+   "Hips": {
+    "parent": null,
+    "head": [
+     0,
+     0.96767,
+     -0.00371
+    ],
+    "tail": [
+     0,
+     1.0541,
+     -0.03561
+    ]
+   },
+   "LowerBack": {
+    "parent": "Hips",
+    "head": [
+     0,
+     1.0541,
+     -0.03561
+    ],
+    "tail": [
+     0,
+     1.17992,
+     -0.03635
+    ]
+   },
+   "Spine": {
+    "parent": "LowerBack",
+    "head": [
+     0,
+     1.17992,
+     -0.03635
+    ],
+    "tail": [
+     0,
+     1.31807,
+     -0.05738
+    ]
+   },
+   "Spine1": {
+    "parent": "Spine",
+    "head": [
+     0,
+     1.31807,
+     -0.05738
+    ],
+    "tail": [
+     0,
+     1.52769,
+     0.00477
+    ]
+   },
+   "Neck": {
+    "parent": "Spine1",
+    "head": [
+     0,
+     1.52769,
+     0.00477
+    ],
+    "tail": [
+     0.00229,
+     1.57538,
+     0.02039
+    ]
+   },
+   "Neck1": {
+    "parent": "Neck",
+    "head": [
+     0.00229,
+     1.57538,
+     0.02039
+    ],
+    "tail": [
+     0,
+     1.62483,
+     0.04499
+    ]
+   },
+   "Head": {
+    "parent": "Neck1",
+    "head": [
+     0,
+     1.62483,
+     0.04499
+    ],
+    "tail": [
+     0,
+     1.79122,
+     0.02833
+    ]
+   },
+   "LHipJoint": {
+    "parent": "Hips",
+    "head": [
+     0,
+     0.96767,
+     -0.00371
+    ],
+    "tail": [
+     0.10782,
+     0.962,
+     -0.01452
+    ]
+   },
+   "LeftShoulder": {
+    "parent": "Spine1",
+    "head": [
+     0.02258,
+     1.45333,
+     0.01496
+    ],
+    "tail": [
+     0.20131,
+     1.42278,
+     0.01134
+    ]
+   },
+   "LeftArm": {
+    "parent": "LeftShoulder",
+    "head": [
+     0.20131,
+     1.42278,
+     0.01134
+    ],
+    "tail": [
+     0.3746,
+     1.22387,
+     0.01166
+    ]
+   },
+   "LeftForeArm": {
+    "parent": "LeftArm",
+    "head": [
+     0.3746,
+     1.22387,
+     0.01166
+    ],
+    "tail": [
+     0.50901,
+     1.09618,
+     0.20201
+    ]
+   },
+   "LeftHand": {
+    "parent": "LeftForeArm",
+    "head": [
+     0.50901,
+     1.09618,
+     0.20201
+    ],
+    "tail": [
+     0.52008,
+     1.07894,
+     0.23192
+    ]
+   },
+   "LThumb": {
+    "parent": "LeftHand",
+    "head": [
+     0.50933,
+     1.08867,
+     0.25134
+    ],
+    "tail": [
+     0.48685,
+     1.08026,
+     0.27524
+    ]
+   },
+   "LeftFingerBase": {
+    "parent": "LeftHand",
+    "head": [
+     0.52008,
+     1.07894,
+     0.23192
+    ],
+    "tail": [
+     0.5392,
+     1.05414,
+     0.30897
+    ]
+   },
+   "LeftUpLeg": {
+    "parent": "LHipJoint",
+    "head": [
+     0.10782,
+     0.962,
+     -0.01452
+    ],
+    "tail": [
+     0.14868,
+     0.50687,
+     0.01981
+    ]
+   },
+   "LeftLeg": {
+    "parent": "LeftUpLeg",
+    "head": [
+     0.14868,
+     0.50687,
+     0.01981
+    ],
+    "tail": [
+     0.19181,
+     0.08467,
+     0.00528
+    ]
+   },
+   "LeftFoot": {
+    "parent": "LeftLeg",
+    "head": [
+     0.19181,
+     0.08467,
+     0.00528
+    ],
+    "tail": [
+     0.20634,
+     0.03848,
+     0.14563
+    ]
+   },
+   "LeftHandFinger1": {
+    "parent": "LeftFingerBase",
+    "head": [
+     0.5392,
+     1.05414,
+     0.30897
+    ],
+    "tail": [
+     0.54302,
+     1.03841,
+     0.33274
+    ]
+   },
+   "LeftToeBase": {
+    "parent": "LeftFoot",
+    "head": [
+     0.20634,
+     0.03848,
+     0.14563
+    ],
+    "tail": [
+     0.20684,
+     0.03607,
+     0.16638
+    ]
+   },
+   "RHipJoint": {
+    "parent": "Hips",
+    "head": [
+     0,
+     0.96767,
+     -0.00371
+    ],
+    "tail": [
+     -0.10782,
+     0.962,
+     -0.01452
+    ]
+   },
+   "RightShoulder": {
+    "parent": "Spine1",
+    "head": [
+     -0.02258,
+     1.45333,
+     0.01496
+    ],
+    "tail": [
+     -0.20131,
+     1.42278,
+     0.01134
+    ]
+   },
+   "RightArm": {
+    "parent": "RightShoulder",
+    "head": [
+     -0.20131,
+     1.42278,
+     0.01134
+    ],
+    "tail": [
+     -0.3746,
+     1.22387,
+     0.01166
+    ]
+   },
+   "RightForeArm": {
+    "parent": "RightArm",
+    "head": [
+     -0.3746,
+     1.22387,
+     0.01166
+    ],
+    "tail": [
+     -0.50901,
+     1.09618,
+     0.20201
+    ]
+   },
+   "RightHand": {
+    "parent": "RightForeArm",
+    "head": [
+     -0.50901,
+     1.09618,
+     0.20201
+    ],
+    "tail": [
+     -0.52008,
+     1.07894,
+     0.23192
+    ]
+   },
+   "RThumb": {
+    "parent": "RightHand",
+    "head": [
+     -0.50933,
+     1.08867,
+     0.25134
+    ],
+    "tail": [
+     -0.48685,
+     1.08026,
+     0.27524
+    ]
+   },
+   "RightFingerBase": {
+    "parent": "RightHand",
+    "head": [
+     -0.52008,
+     1.07894,
+     0.23192
+    ],
+    "tail": [
+     -0.5392,
+     1.05414,
+     0.30897
+    ]
+   },
+   "RightUpLeg": {
+    "parent": "RHipJoint",
+    "head": [
+     -0.10782,
+     0.962,
+     -0.01452
+    ],
+    "tail": [
+     -0.14868,
+     0.50687,
+     0.01981
+    ]
+   },
+   "RightLeg": {
+    "parent": "RightUpLeg",
+    "head": [
+     -0.14868,
+     0.50687,
+     0.01981
+    ],
+    "tail": [
+     -0.19181,
+     0.08467,
+     0.00528
+    ]
+   },
+   "RightFoot": {
+    "parent": "RightLeg",
+    "head": [
+     -0.19181,
+     0.08467,
+     0.00528
+    ],
+    "tail": [
+     -0.20634,
+     0.03848,
+     0.14563
+    ]
+   },
+   "RightHandFinger1": {
+    "parent": "RightFingerBase",
+    "head": [
+     -0.5392,
+     1.05414,
+     0.30897
+    ],
+    "tail": [
+     -0.54302,
+     1.03841,
+     0.33274
+    ]
+   },
+   "RightToeBase": {
+    "parent": "RightFoot",
+    "head": [
+     -0.20634,
+     0.03848,
+     0.14563
+    ],
+    "tail": [
+     -0.20684,
+     0.03607,
+     0.16638
+    ]
+   }
+  },
+  "tris": {
+   "body": 9872,
+   "body_forearms": 8012,
+   "kit_shirt": 3772,
+   "kit_decal_back": 454,
+   "kit_decal_front": 1126,
+   "kit_shorts": 1392,
+   "kit_socks": 752,
+   "kit_boots": 3472,
+   "gk_shirt": 5096,
+   "gk_decal_back": 454,
+   "gk_gloves": 6622,
+   "body_lod1": 1284,
+   "body_forearms_lod1": 1232,
+   "kit_shirt_lod1": 552,
+   "kit_decal_back_lod1": 68,
+   "kit_shorts_lod1": 180,
+   "kit_socks_lod1": 96,
+   "kit_boots_lod1": 624,
+   "gk_shirt_lod1": 648,
+   "gk_decal_back_lod1": 68,
+   "gk_gloves_lod1": 1106,
+   "eyes": 2040,
+   "eyebrows": 192,
+   "eyelashes": 368,
+   "hair": 3344
+  }
+ },
+ {
+  "id": "p5",
+  "height": 1.828,
+  "eyes": [
+   0,
+   1.741,
+   0.135
+  ],
+  "hips": [
+   0,
+   0.9932,
+   0.0072
+  ],
+  "skeleton": {
+   "Hips": {
+    "parent": null,
+    "head": [
+     0,
+     0.99323,
+     0.00722
+    ],
+    "tail": [
+     0,
+     1.08063,
+     -0.02564
+    ]
+   },
+   "LowerBack": {
+    "parent": "Hips",
+    "head": [
+     0,
+     1.08063,
+     -0.02564
+    ],
+    "tail": [
+     0,
+     1.20841,
+     -0.02448
+    ]
+   },
+   "Spine": {
+    "parent": "LowerBack",
+    "head": [
+     0,
+     1.20841,
+     -0.02448
+    ],
+    "tail": [
+     0,
+     1.35052,
+     -0.04703
+    ]
+   },
+   "Spine1": {
+    "parent": "Spine",
+    "head": [
+     0,
+     1.35052,
+     -0.04703
+    ],
+    "tail": [
+     0,
+     1.56559,
+     0.01534
+    ]
+   },
+   "Neck": {
+    "parent": "Spine1",
+    "head": [
+     0,
+     1.56559,
+     0.01534
+    ],
+    "tail": [
+     0.00212,
+     1.60845,
+     0.02637
+    ]
+   },
+   "Neck1": {
+    "parent": "Neck",
+    "head": [
+     0.00212,
+     1.60845,
+     0.02637
+    ],
+    "tail": [
+     0,
+     1.66572,
+     0.0396
+    ]
+   },
+   "Head": {
+    "parent": "Neck1",
+    "head": [
+     0,
+     1.66572,
+     0.0396
+    ],
+    "tail": [
+     0,
+     1.82155,
+     0.03828
+    ]
+   },
+   "LHipJoint": {
+    "parent": "Hips",
+    "head": [
+     0,
+     0.99323,
+     0.00722
+    ],
+    "tail": [
+     0.11242,
+     0.98659,
+     -0.00362
+    ]
+   },
+   "LeftShoulder": {
+    "parent": "Spine1",
+    "head": [
+     0.02375,
+     1.48843,
+     0.02829
+    ],
+    "tail": [
+     0.21033,
+     1.45868,
+     0.02225
+    ]
+   },
+   "LeftArm": {
+    "parent": "LeftShoulder",
+    "head": [
+     0.21033,
+     1.45868,
+     0.02225
+    ],
+    "tail": [
+     0.38251,
+     1.26096,
+     0.02023
+    ]
+   },
+   "LeftForeArm": {
+    "parent": "LeftArm",
+    "head": [
+     0.38251,
+     1.26096,
+     0.02023
+    ],
+    "tail": [
+     0.52245,
+     1.12652,
+     0.22057
+    ]
+   },
+   "LeftHand": {
+    "parent": "LeftForeArm",
+    "head": [
+     0.52245,
+     1.12652,
+     0.22057
+    ],
+    "tail": [
+     0.535,
+     1.1098,
+     0.25144
+    ]
+   },
+   "LThumb": {
+    "parent": "LeftHand",
+    "head": [
+     0.52407,
+     1.11984,
+     0.27128
+    ],
+    "tail": [
+     0.50015,
+     1.11073,
+     0.29537
+    ]
+   },
+   "LeftFingerBase": {
+    "parent": "LeftHand",
+    "head": [
+     0.535,
+     1.1098,
+     0.25144
+    ],
+    "tail": [
+     0.55382,
+     1.08448,
+     0.32979
+    ]
+   },
+   "LeftUpLeg": {
+    "parent": "LHipJoint",
+    "head": [
+     0.11242,
+     0.98659,
+     -0.00362
+    ],
+    "tail": [
+     0.15215,
+     0.5487,
+     0.03154
+    ]
+   },
+   "LeftLeg": {
+    "parent": "LeftUpLeg",
+    "head": [
+     0.15215,
+     0.5487,
+     0.03154
+    ],
+    "tail": [
+     0.20674,
+     0.08687,
+     0.01801
+    ]
+   },
+   "LeftFoot": {
+    "parent": "LeftLeg",
+    "head": [
+     0.20674,
+     0.08687,
+     0.01801
+    ],
+    "tail": [
+     0.2218,
+     0.03977,
+     0.16599
+    ]
+   },
+   "LeftHandFinger1": {
+    "parent": "LeftFingerBase",
+    "head": [
+     0.55382,
+     1.08448,
+     0.32979
+    ],
+    "tail": [
+     0.55749,
+     1.06805,
+     0.35402
+    ]
+   },
+   "LeftToeBase": {
+    "parent": "LeftFoot",
+    "head": [
+     0.2218,
+     0.03977,
+     0.16599
+    ],
+    "tail": [
+     0.22226,
+     0.03725,
+     0.18751
+    ]
+   },
+   "RHipJoint": {
+    "parent": "Hips",
+    "head": [
+     0,
+     0.99323,
+     0.00722
+    ],
+    "tail": [
+     -0.11242,
+     0.98659,
+     -0.00362
+    ]
+   },
+   "RightShoulder": {
+    "parent": "Spine1",
+    "head": [
+     -0.02375,
+     1.48843,
+     0.02829
+    ],
+    "tail": [
+     -0.21033,
+     1.45868,
+     0.02225
+    ]
+   },
+   "RightArm": {
+    "parent": "RightShoulder",
+    "head": [
+     -0.21033,
+     1.45868,
+     0.02225
+    ],
+    "tail": [
+     -0.38251,
+     1.26096,
+     0.02023
+    ]
+   },
+   "RightForeArm": {
+    "parent": "RightArm",
+    "head": [
+     -0.38251,
+     1.26096,
+     0.02023
+    ],
+    "tail": [
+     -0.52245,
+     1.12652,
+     0.22057
+    ]
+   },
+   "RightHand": {
+    "parent": "RightForeArm",
+    "head": [
+     -0.52245,
+     1.12652,
+     0.22057
+    ],
+    "tail": [
+     -0.535,
+     1.1098,
+     0.25144
+    ]
+   },
+   "RThumb": {
+    "parent": "RightHand",
+    "head": [
+     -0.52407,
+     1.11984,
+     0.27128
+    ],
+    "tail": [
+     -0.50015,
+     1.11073,
+     0.29537
+    ]
+   },
+   "RightFingerBase": {
+    "parent": "RightHand",
+    "head": [
+     -0.535,
+     1.1098,
+     0.25144
+    ],
+    "tail": [
+     -0.55382,
+     1.08448,
+     0.32979
+    ]
+   },
+   "RightUpLeg": {
+    "parent": "RHipJoint",
+    "head": [
+     -0.11242,
+     0.98659,
+     -0.00362
+    ],
+    "tail": [
+     -0.15215,
+     0.5487,
+     0.03154
+    ]
+   },
+   "RightLeg": {
+    "parent": "RightUpLeg",
+    "head": [
+     -0.15215,
+     0.5487,
+     0.03154
+    ],
+    "tail": [
+     -0.20674,
+     0.08687,
+     0.01801
+    ]
+   },
+   "RightFoot": {
+    "parent": "RightLeg",
+    "head": [
+     -0.20674,
+     0.08687,
+     0.01801
+    ],
+    "tail": [
+     -0.2218,
+     0.03977,
+     0.16599
+    ]
+   },
+   "RightHandFinger1": {
+    "parent": "RightFingerBase",
+    "head": [
+     -0.55382,
+     1.08448,
+     0.32979
+    ],
+    "tail": [
+     -0.55749,
+     1.06805,
+     0.35402
+    ]
+   },
+   "RightToeBase": {
+    "parent": "RightFoot",
+    "head": [
+     -0.2218,
+     0.03977,
+     0.16599
+    ],
+    "tail": [
+     -0.22226,
+     0.03725,
+     0.18751
+    ]
+   }
+  },
+  "tris": {
+   "body": 9966,
+   "body_forearms": 8026,
+   "kit_shirt": 3752,
+   "kit_decal_back": 446,
+   "kit_decal_front": 1092,
+   "kit_shorts": 1376,
+   "kit_socks": 760,
+   "kit_boots": 3472,
+   "gk_shirt": 5092,
+   "gk_decal_back": 446,
+   "gk_gloves": 6610,
+   "body_lod1": 1302,
+   "body_forearms_lod1": 1224,
+   "kit_shirt_lod1": 552,
+   "kit_decal_back_lod1": 68,
+   "kit_shorts_lod1": 180,
+   "kit_socks_lod1": 96,
+   "kit_boots_lod1": 624,
+   "gk_shirt_lod1": 648,
+   "gk_decal_back_lod1": 68,
+   "gk_gloves_lod1": 1100,
+   "eyes": 2040,
+   "eyebrows": 192,
+   "eyelashes": 368,
+   "hair": 3678
+  }
+ },
+ {
+  "id": "p6",
+  "height": 1.849,
+  "eyes": [
+   0,
+   1.77,
+   0.142
+  ],
+  "hips": [
+   0,
+   1.0131,
+   0.0073
+  ],
+  "skeleton": {
+   "Hips": {
+    "parent": null,
+    "head": [
+     0,
+     1.01308,
+     0.00734
+    ],
+    "tail": [
+     0,
+     1.10155,
+     -0.02568
+    ]
+   },
+   "LowerBack": {
+    "parent": "Hips",
+    "head": [
+     0,
+     1.10155,
+     -0.02568
+    ],
+    "tail": [
+     0,
+     1.23391,
+     -0.02417
+    ]
+   },
+   "Spine": {
+    "parent": "LowerBack",
+    "head": [
+     0,
+     1.23391,
+     -0.02417
+    ],
+    "tail": [
+     0,
+     1.37846,
+     -0.047
+    ]
+   },
+   "Spine1": {
+    "parent": "Spine",
+    "head": [
+     0,
+     1.37846,
+     -0.047
+    ],
+    "tail": [
+     0,
+     1.59462,
+     0.01541
+    ]
+   },
+   "Neck": {
+    "parent": "Spine1",
+    "head": [
+     0,
+     1.59462,
+     0.01541
+    ],
+    "tail": [
+     0.00248,
+     1.63891,
+     0.03165
+    ]
+   },
+   "Neck1": {
+    "parent": "Neck",
+    "head": [
+     0.00248,
+     1.63891,
+     0.03165
+    ],
+    "tail": [
+     0,
+     1.69473,
+     0.04739
+    ]
+   },
+   "Head": {
+    "parent": "Neck1",
+    "head": [
+     0,
+     1.69473,
+     0.04739
+    ],
+    "tail": [
+     0,
+     1.85326,
+     0.04682
+    ]
+   },
+   "LHipJoint": {
+    "parent": "Hips",
+    "head": [
+     0,
+     1.01308,
+     0.00734
+    ],
+    "tail": [
+     0.11329,
+     1.00626,
+     -0.00347
+    ]
+   },
+   "LeftShoulder": {
+    "parent": "Spine1",
+    "head": [
+     0.02392,
+     1.51692,
+     0.02885
+    ],
+    "tail": [
+     0.20923,
+     1.48712,
+     0.02236
+    ]
+   },
+   "LeftArm": {
+    "parent": "LeftShoulder",
+    "head": [
+     0.20923,
+     1.48712,
+     0.02236
+    ],
+    "tail": [
+     0.38583,
+     1.28392,
+     0.02151
+    ]
+   },
+   "LeftForeArm": {
+    "parent": "LeftArm",
+    "head": [
+     0.38583,
+     1.28392,
+     0.02151
+    ],
+    "tail": [
+     0.52434,
+     1.15167,
+     0.21769
+    ]
+   },
+   "LeftHand": {
+    "parent": "LeftForeArm",
+    "head": [
+     0.52434,
+     1.15167,
+     0.21769
+    ],
+    "tail": [
+     0.53753,
+     1.13502,
+     0.24916
+    ]
+   },
+   "LThumb": {
+    "parent": "LeftHand",
+    "head": [
+     0.52647,
+     1.14518,
+     0.26926
+    ],
+    "tail": [
+     0.50192,
+     1.13573,
+     0.29349
+    ]
+   },
+   "LeftFingerBase": {
+    "parent": "LeftHand",
+    "head": [
+     0.53753,
+     1.13502,
+     0.24916
+    ],
+    "tail": [
+     0.55635,
+     1.10943,
+     0.32831
+    ]
+   },
+   "LeftUpLeg": {
+    "parent": "LHipJoint",
+    "head": [
+     0.11329,
+     1.00626,
+     -0.00347
+    ],
+    "tail": [
+     0.15416,
+     0.54362,
+     0.03181
+    ]
+   },
+   "LeftLeg": {
+    "parent": "LeftUpLeg",
+    "head": [
+     0.15416,
+     0.54362,
+     0.03181
+    ],
+    "tail": [
+     0.20324,
+     0.08803,
+     0.017
+    ]
+   },
+   "LeftFoot": {
+    "parent": "LeftLeg",
+    "head": [
+     0.20324,
+     0.08803,
+     0.017
+    ],
+    "tail": [
+     0.21742,
+     0.03983,
+     0.167
+    ]
+   },
+   "LeftHandFinger1": {
+    "parent": "LeftFingerBase",
+    "head": [
+     0.55635,
+     1.10943,
+     0.32831
+    ],
+    "tail": [
+     0.55993,
+     1.09257,
+     0.3528
+    ]
+   },
+   "LeftToeBase": {
+    "parent": "LeftFoot",
+    "head": [
+     0.21742,
+     0.03983,
+     0.167
+    ],
+    "tail": [
+     0.2179,
+     0.03717,
+     0.18895
+    ]
+   },
+   "RHipJoint": {
+    "parent": "Hips",
+    "head": [
+     0,
+     1.01308,
+     0.00734
+    ],
+    "tail": [
+     -0.11329,
+     1.00626,
+     -0.00347
+    ]
+   },
+   "RightShoulder": {
+    "parent": "Spine1",
+    "head": [
+     -0.02392,
+     1.51692,
+     0.02885
+    ],
+    "tail": [
+     -0.20923,
+     1.48712,
+     0.02236
+    ]
+   },
+   "RightArm": {
+    "parent": "RightShoulder",
+    "head": [
+     -0.20923,
+     1.48712,
+     0.02236
+    ],
+    "tail": [
+     -0.38583,
+     1.28392,
+     0.02151
+    ]
+   },
+   "RightForeArm": {
+    "parent": "RightArm",
+    "head": [
+     -0.38583,
+     1.28392,
+     0.02151
+    ],
+    "tail": [
+     -0.52434,
+     1.15167,
+     0.21769
+    ]
+   },
+   "RightHand": {
+    "parent": "RightForeArm",
+    "head": [
+     -0.52434,
+     1.15167,
+     0.21769
+    ],
+    "tail": [
+     -0.53753,
+     1.13502,
+     0.24916
+    ]
+   },
+   "RThumb": {
+    "parent": "RightHand",
+    "head": [
+     -0.52647,
+     1.14518,
+     0.26926
+    ],
+    "tail": [
+     -0.50192,
+     1.13573,
+     0.29349
+    ]
+   },
+   "RightFingerBase": {
+    "parent": "RightHand",
+    "head": [
+     -0.53753,
+     1.13502,
+     0.24916
+    ],
+    "tail": [
+     -0.55635,
+     1.10943,
+     0.32831
+    ]
+   },
+   "RightUpLeg": {
+    "parent": "RHipJoint",
+    "head": [
+     -0.11329,
+     1.00626,
+     -0.00347
+    ],
+    "tail": [
+     -0.15416,
+     0.54362,
+     0.03181
+    ]
+   },
+   "RightLeg": {
+    "parent": "RightUpLeg",
+    "head": [
+     -0.15416,
+     0.54362,
+     0.03181
+    ],
+    "tail": [
+     -0.20324,
+     0.08803,
+     0.017
+    ]
+   },
+   "RightFoot": {
+    "parent": "RightLeg",
+    "head": [
+     -0.20324,
+     0.08803,
+     0.017
+    ],
+    "tail": [
+     -0.21742,
+     0.03983,
+     0.167
+    ]
+   },
+   "RightHandFinger1": {
+    "parent": "RightFingerBase",
+    "head": [
+     -0.55635,
+     1.10943,
+     0.32831
+    ],
+    "tail": [
+     -0.55993,
+     1.09257,
+     0.3528
+    ]
+   },
+   "RightToeBase": {
+    "parent": "RightFoot",
+    "head": [
+     -0.21742,
+     0.03983,
+     0.167
+    ],
+    "tail": [
+     -0.2179,
+     0.03717,
+     0.18895
+    ]
+   }
+  },
+  "tris": {
+   "body": 9968,
+   "body_forearms": 7984,
+   "kit_shirt": 3756,
+   "kit_decal_back": 450,
+   "kit_decal_front": 1092,
+   "kit_shorts": 1360,
+   "kit_socks": 764,
+   "kit_boots": 3472,
+   "gk_shirt": 5092,
+   "gk_decal_back": 450,
+   "gk_gloves": 6598,
+   "body_lod1": 1310,
+   "body_forearms_lod1": 1234,
+   "kit_shirt_lod1": 552,
+   "kit_decal_back_lod1": 68,
+   "kit_shorts_lod1": 180,
+   "kit_socks_lod1": 96,
+   "kit_boots_lod1": 624,
+   "gk_shirt_lod1": 648,
+   "gk_decal_back_lod1": 68,
+   "gk_gloves_lod1": 1100,
+   "eyes": 2040,
+   "eyebrows": 192,
+   "eyelashes": 368,
+   "hair": 1050
+  }
+ },
+ {
+  "id": "p7",
+  "height": 1.811,
+  "eyes": [
+   0,
+   1.742,
+   0.15
+  ],
+  "hips": [
+   0,
+   0.993,
+   0.007
+  ],
+  "skeleton": {
+   "Hips": {
+    "parent": null,
+    "head": [
+     0,
+     0.99296,
+     0.00697
+    ],
+    "tail": [
+     0,
+     1.08179,
+     -0.02575
+    ]
+   },
+   "LowerBack": {
+    "parent": "Hips",
+    "head": [
+     0,
+     1.08179,
+     -0.02575
+    ],
+    "tail": [
+     0,
+     1.21388,
+     -0.02424
+    ]
+   },
+   "Spine": {
+    "parent": "LowerBack",
+    "head": [
+     0,
+     1.21388,
+     -0.02424
+    ],
+    "tail": [
+     0,
+     1.35587,
+     -0.04697
+    ]
+   },
+   "Spine1": {
+    "parent": "Spine",
+    "head": [
+     0,
+     1.35587,
+     -0.04697
+    ],
+    "tail": [
+     0,
+     1.56856,
+     0.01529
+    ]
+   },
+   "Neck": {
+    "parent": "Spine1",
+    "head": [
+     0,
+     1.56856,
+     0.01529
+    ],
+    "tail": [
+     0.0035,
+     1.60976,
+     0.03427
+    ]
+   },
+   "Neck1": {
+    "parent": "Neck",
+    "head": [
+     0.0035,
+     1.60976,
+     0.03427
+    ],
+    "tail": [
+     0,
+     1.66744,
+     0.05534
+    ]
+   },
+   "Head": {
+    "parent": "Neck1",
+    "head": [
+     0,
+     1.66744,
+     0.05534
+    ],
+    "tail": [
+     0,
+     1.82442,
+     0.05479
+    ]
+   },
+   "LHipJoint": {
+    "parent": "Hips",
+    "head": [
+     0,
+     0.99296,
+     0.00697
+    ],
+    "tail": [
+     0.11227,
+     0.98697,
+     -0.00376
+    ]
+   },
+   "LeftShoulder": {
+    "parent": "Spine1",
+    "head": [
+     0.02365,
+     1.4917,
+     0.02815
+    ],
+    "tail": [
+     0.2038,
+     1.46209,
+     0.02205
+    ]
+   },
+   "LeftArm": {
+    "parent": "LeftShoulder",
+    "head": [
+     0.2038,
+     1.46209,
+     0.02205
+    ],
+    "tail": [
+     0.37745,
+     1.2628,
+     0.02075
+    ]
+   },
+   "LeftForeArm": {
+    "parent": "LeftArm",
+    "head": [
+     0.37745,
+     1.2628,
+     0.02075
+    ],
+    "tail": [
+     0.51411,
+     1.13245,
+     0.21407
+    ]
+   },
+   "LeftHand": {
+    "parent": "LeftForeArm",
+    "head": [
+     0.51411,
+     1.13245,
+     0.21407
+    ],
+    "tail": [
+     0.52717,
+     1.11611,
+     0.24511
+    ]
+   },
+   "LThumb": {
+    "parent": "LeftHand",
+    "head": [
+     0.51627,
+     1.12613,
+     0.26494
+    ],
+    "tail": [
+     0.49198,
+     1.11682,
+     0.28883
+    ]
+   },
+   "LeftFingerBase": {
+    "parent": "LeftHand",
+    "head": [
+     0.52717,
+     1.11611,
+     0.24511
+    ],
+    "tail": [
+     0.54577,
+     1.09088,
+     0.32321
+    ]
+   },
+   "LeftUpLeg": {
+    "parent": "LHipJoint",
+    "head": [
+     0.11227,
+     0.98697,
+     -0.00376
+    ],
+    "tail": [
+     0.15329,
+     0.53636,
+     0.03146
+    ]
+   },
+   "LeftLeg": {
+    "parent": "LeftUpLeg",
+    "head": [
+     0.15329,
+     0.53636,
+     0.03146
+    ],
+    "tail": [
+     0.20094,
+     0.0868,
+     0.01764
+    ]
+   },
+   "LeftFoot": {
+    "parent": "LeftLeg",
+    "head": [
+     0.20094,
+     0.0868,
+     0.01764
+    ],
+    "tail": [
+     0.21491,
+     0.03957,
+     0.16519
+    ]
+   },
+   "LeftHandFinger1": {
+    "parent": "LeftFingerBase",
+    "head": [
+     0.54577,
+     1.09088,
+     0.32321
+    ],
+    "tail": [
+     0.54929,
+     1.07423,
+     0.34737
+    ]
+   },
+   "LeftToeBase": {
+    "parent": "LeftFoot",
+    "head": [
+     0.21491,
+     0.03957,
+     0.16519
+    ],
+    "tail": [
+     0.21538,
+     0.03693,
+     0.18678
+    ]
+   },
+   "RHipJoint": {
+    "parent": "Hips",
+    "head": [
+     0,
+     0.99296,
+     0.00697
+    ],
+    "tail": [
+     -0.11227,
+     0.98697,
+     -0.00376
+    ]
+   },
+   "RightShoulder": {
+    "parent": "Spine1",
+    "head": [
+     -0.02365,
+     1.4917,
+     0.02815
+    ],
+    "tail": [
+     -0.20379,
+     1.46209,
+     0.02205
+    ]
+   },
+   "RightArm": {
+    "parent": "RightShoulder",
+    "head": [
+     -0.20379,
+     1.46209,
+     0.02205
+    ],
+    "tail": [
+     -0.37745,
+     1.2628,
+     0.02075
+    ]
+   },
+   "RightForeArm": {
+    "parent": "RightArm",
+    "head": [
+     -0.37745,
+     1.2628,
+     0.02075
+    ],
+    "tail": [
+     -0.51411,
+     1.13245,
+     0.21407
+    ]
+   },
+   "RightHand": {
+    "parent": "RightForeArm",
+    "head": [
+     -0.51411,
+     1.13245,
+     0.21407
+    ],
+    "tail": [
+     -0.52717,
+     1.11611,
+     0.24511
+    ]
+   },
+   "RThumb": {
+    "parent": "RightHand",
+    "head": [
+     -0.51627,
+     1.12613,
+     0.26494
+    ],
+    "tail": [
+     -0.49198,
+     1.11682,
+     0.28883
+    ]
+   },
+   "RightFingerBase": {
+    "parent": "RightHand",
+    "head": [
+     -0.52717,
+     1.11611,
+     0.24511
+    ],
+    "tail": [
+     -0.54577,
+     1.09088,
+     0.32321
+    ]
+   },
+   "RightUpLeg": {
+    "parent": "RHipJoint",
+    "head": [
+     -0.11227,
+     0.98697,
+     -0.00376
+    ],
+    "tail": [
+     -0.15329,
+     0.53636,
+     0.03146
+    ]
+   },
+   "RightLeg": {
+    "parent": "RightUpLeg",
+    "head": [
+     -0.15329,
+     0.53636,
+     0.03146
+    ],
+    "tail": [
+     -0.20094,
+     0.0868,
+     0.01764
+    ]
+   },
+   "RightFoot": {
+    "parent": "RightLeg",
+    "head": [
+     -0.20094,
+     0.0868,
+     0.01764
+    ],
+    "tail": [
+     -0.21491,
+     0.03957,
+     0.16519
+    ]
+   },
+   "RightHandFinger1": {
+    "parent": "RightFingerBase",
+    "head": [
+     -0.54577,
+     1.09088,
+     0.32321
+    ],
+    "tail": [
+     -0.54929,
+     1.07423,
+     0.34737
+    ]
+   },
+   "RightToeBase": {
+    "parent": "RightFoot",
+    "head": [
+     -0.21491,
+     0.03957,
+     0.16519
+    ],
+    "tail": [
+     -0.21538,
+     0.03693,
+     0.18678
+    ]
+   }
+  },
+  "tris": {
+   "body": 9904,
+   "body_forearms": 8008,
+   "kit_shirt": 3732,
+   "kit_decal_back": 450,
+   "kit_decal_front": 1108,
+   "kit_shorts": 1368,
+   "kit_socks": 764,
+   "kit_boots": 3472,
+   "gk_shirt": 5080,
+   "gk_decal_back": 450,
+   "gk_gloves": 6610,
+   "body_lod1": 1300,
+   "body_forearms_lod1": 1236,
+   "kit_shirt_lod1": 552,
+   "kit_decal_back_lod1": 68,
+   "kit_shorts_lod1": 180,
+   "kit_socks_lod1": 96,
+   "kit_boots_lod1": 624,
+   "gk_shirt_lod1": 648,
+   "gk_decal_back_lod1": 68,
+   "gk_gloves_lod1": 1104,
+   "eyes": 2040,
+   "eyebrows": 192,
+   "eyelashes": 368,
+   "hair": 1922
+  }
+ },
+ {
+  "id": "p8",
+  "height": 1.76,
+  "eyes": [
+   0,
+   1.669,
+   0.142
+  ],
+  "hips": [
+   0,
+   0.9447,
+   0.0014
+  ],
+  "skeleton": {
+   "Hips": {
+    "parent": null,
+    "head": [
+     0,
+     0.94465,
+     0.00144
+    ],
+    "tail": [
+     0,
+     1.0303,
+     -0.03023
+    ]
+   },
+   "LowerBack": {
+    "parent": "Hips",
+    "head": [
+     0,
+     1.0303,
+     -0.03023
+    ],
+    "tail": [
+     0,
+     1.15321,
+     -0.03022
+    ]
+   },
+   "Spine": {
+    "parent": "LowerBack",
+    "head": [
+     0,
+     1.15321,
+     -0.03022
+    ],
+    "tail": [
+     0,
+     1.28881,
+     -0.05147
+    ]
+   },
+   "Spine1": {
+    "parent": "Spine",
+    "head": [
+     0,
+     1.28881,
+     -0.05147
+    ],
+    "tail": [
+     0,
+     1.49584,
+     0.00977
+    ]
+   },
+   "Neck": {
+    "parent": "Spine1",
+    "head": [
+     0,
+     1.49584,
+     0.00977
+    ],
+    "tail": [
+     0.00245,
+     1.54485,
+     0.02449
+    ]
+   },
+   "Neck1": {
+    "parent": "Neck",
+    "head": [
+     0.00245,
+     1.54485,
+     0.02449
+    ],
+    "tail": [
+     0,
+     1.59434,
+     0.04712
+    ]
+   },
+   "Head": {
+    "parent": "Neck1",
+    "head": [
+     0,
+     1.59434,
+     0.04712
+    ],
+    "tail": [
+     0,
+     1.7599,
+     0.03856
+    ]
+   },
+   "LHipJoint": {
+    "parent": "Hips",
+    "head": [
+     0,
+     0.94465,
+     0.00144
+    ],
+    "tail": [
+     0.10752,
+     0.93904,
+     -0.00919
+    ]
+   },
+   "LeftShoulder": {
+    "parent": "Spine1",
+    "head": [
+     0.02256,
+     1.42189,
+     0.02015
+    ],
+    "tail": [
+     0.20062,
+     1.3921,
+     0.01636
+    ]
+   },
+   "LeftArm": {
+    "parent": "LeftShoulder",
+    "head": [
+     0.20062,
+     1.3921,
+     0.01636
+    ],
+    "tail": [
+     0.36601,
+     1.20148,
+     0.01469
+    ]
+   },
+   "LeftForeArm": {
+    "parent": "LeftArm",
+    "head": [
+     0.36601,
+     1.20148,
+     0.01469
+    ],
+    "tail": [
+     0.49785,
+     1.07631,
+     0.2008
+    ]
+   },
+   "LeftHand": {
+    "parent": "LeftForeArm",
+    "head": [
+     0.49785,
+     1.07631,
+     0.2008
+    ],
+    "tail": [
+     0.50967,
+     1.06012,
+     0.23041
+    ]
+   },
+   "LThumb": {
+    "parent": "LeftHand",
+    "head": [
+     0.49914,
+     1.06973,
+     0.2495
+    ],
+    "tail": [
+     0.47629,
+     1.06114,
+     0.27271
+    ]
+   },
+   "LeftFingerBase": {
+    "parent": "LeftHand",
+    "head": [
+     0.50967,
+     1.06012,
+     0.23041
+    ],
+    "tail": [
+     0.52808,
+     1.03584,
+     0.3059
+    ]
+   },
+   "LeftUpLeg": {
+    "parent": "LHipJoint",
+    "head": [
+     0.10752,
+     0.93904,
+     -0.00919
+    ],
+    "tail": [
+     0.14735,
+     0.50866,
+     0.02493
+    ]
+   },
+   "LeftLeg": {
+    "parent": "LeftUpLeg",
+    "head": [
+     0.14735,
+     0.50866,
+     0.02493
+    ],
+    "tail": [
+     0.19179,
+     0.08309,
+     0.01273
+    ]
+   },
+   "LeftFoot": {
+    "parent": "LeftLeg",
+    "head": [
+     0.19179,
+     0.08309,
+     0.01273
+    ],
+    "tail": [
+     0.20559,
+     0.03833,
+     0.15179
+    ]
+   },
+   "LeftHandFinger1": {
+    "parent": "LeftFingerBase",
+    "head": [
+     0.52808,
+     1.03584,
+     0.3059
+    ],
+    "tail": [
+     0.53163,
+     1.02009,
+     0.32919
+    ]
+   },
+   "LeftToeBase": {
+    "parent": "LeftFoot",
+    "head": [
+     0.20559,
+     0.03833,
+     0.15179
+    ],
+    "tail": [
+     0.20606,
+     0.03585,
+     0.17224
+    ]
+   },
+   "RHipJoint": {
+    "parent": "Hips",
+    "head": [
+     0,
+     0.94465,
+     0.00144
+    ],
+    "tail": [
+     -0.10752,
+     0.93904,
+     -0.00919
+    ]
+   },
+   "RightShoulder": {
+    "parent": "Spine1",
+    "head": [
+     -0.02256,
+     1.42189,
+     0.02015
+    ],
+    "tail": [
+     -0.20062,
+     1.3921,
+     0.01636
+    ]
+   },
+   "RightArm": {
+    "parent": "RightShoulder",
+    "head": [
+     -0.20062,
+     1.3921,
+     0.01636
+    ],
+    "tail": [
+     -0.36601,
+     1.20148,
+     0.01469
+    ]
+   },
+   "RightForeArm": {
+    "parent": "RightArm",
+    "head": [
+     -0.36601,
+     1.20148,
+     0.01469
+    ],
+    "tail": [
+     -0.49785,
+     1.07631,
+     0.2008
+    ]
+   },
+   "RightHand": {
+    "parent": "RightForeArm",
+    "head": [
+     -0.49785,
+     1.07631,
+     0.2008
+    ],
+    "tail": [
+     -0.50967,
+     1.06012,
+     0.23041
+    ]
+   },
+   "RThumb": {
+    "parent": "RightHand",
+    "head": [
+     -0.49914,
+     1.06973,
+     0.2495
+    ],
+    "tail": [
+     -0.47629,
+     1.06114,
+     0.27271
+    ]
+   },
+   "RightFingerBase": {
+    "parent": "RightHand",
+    "head": [
+     -0.50967,
+     1.06012,
+     0.23041
+    ],
+    "tail": [
+     -0.52808,
+     1.03584,
+     0.3059
+    ]
+   },
+   "RightUpLeg": {
+    "parent": "RHipJoint",
+    "head": [
+     -0.10752,
+     0.93904,
+     -0.00919
+    ],
+    "tail": [
+     -0.14735,
+     0.50866,
+     0.02493
+    ]
+   },
+   "RightLeg": {
+    "parent": "RightUpLeg",
+    "head": [
+     -0.14735,
+     0.50866,
+     0.02493
+    ],
+    "tail": [
+     -0.19179,
+     0.08309,
+     0.01273
+    ]
+   },
+   "RightFoot": {
+    "parent": "RightLeg",
+    "head": [
+     -0.19179,
+     0.08309,
+     0.01273
+    ],
+    "tail": [
+     -0.20559,
+     0.03833,
+     0.15179
+    ]
+   },
+   "RightHandFinger1": {
+    "parent": "RightFingerBase",
+    "head": [
+     -0.52808,
+     1.03584,
+     0.3059
+    ],
+    "tail": [
+     -0.53163,
+     1.02009,
+     0.32919
+    ]
+   },
+   "RightToeBase": {
+    "parent": "RightFoot",
+    "head": [
+     -0.20559,
+     0.03833,
+     0.15179
+    ],
+    "tail": [
+     -0.20606,
+     0.03585,
+     0.17224
+    ]
+   }
+  },
+  "tris": {
+   "body": 9854,
+   "body_forearms": 8066,
+   "kit_shirt": 3760,
+   "kit_decal_back": 446,
+   "kit_decal_front": 1118,
+   "kit_shorts": 1388,
+   "kit_socks": 752,
+   "kit_boots": 3472,
+   "gk_shirt": 5084,
+   "gk_decal_back": 446,
+   "gk_gloves": 6640,
+   "body_lod1": 1278,
+   "body_forearms_lod1": 1236,
+   "kit_shirt_lod1": 552,
+   "kit_decal_back_lod1": 68,
+   "kit_shorts_lod1": 180,
+   "kit_socks_lod1": 96,
+   "kit_boots_lod1": 624,
+   "gk_shirt_lod1": 648,
+   "gk_decal_back_lod1": 68,
+   "gk_gloves_lod1": 1106,
+   "eyes": 2040,
+   "eyebrows": 192,
+   "eyelashes": 368,
+   "hair": 3678
+  }
+ },
+ {
+  "id": "p9",
+  "height": 1.876,
+  "eyes": [
+   0,
+   1.797,
+   0.143
+  ],
+  "hips": [
+   0,
+   1.0329,
+   0.0076
+  ],
+  "skeleton": {
+   "Hips": {
+    "parent": null,
+    "head": [
+     0,
+     1.03294,
+     0.00758
+    ],
+    "tail": [
+     0,
+     1.12159,
+     -0.02575
+    ]
+   },
+   "LowerBack": {
+    "parent": "Hips",
+    "head": [
+     0,
+     1.12159,
+     -0.02575
+    ],
+    "tail": [
+     0,
+     1.25477,
+     -0.02414
+    ]
+   },
+   "Spine": {
+    "parent": "LowerBack",
+    "head": [
+     0,
+     1.25477,
+     -0.02414
+    ],
+    "tail": [
+     0,
+     1.40172,
+     -0.04718
+    ]
+   },
+   "Spine1": {
+    "parent": "Spine",
+    "head": [
+     0,
+     1.40172,
+     -0.04718
+    ],
+    "tail": [
+     0,
+     1.62067,
+     0.01554
+    ]
+   },
+   "Neck": {
+    "parent": "Spine1",
+    "head": [
+     0,
+     1.62067,
+     0.01554
+    ],
+    "tail": [
+     0.00407,
+     1.66377,
+     0.03101
+    ]
+   },
+   "Neck1": {
+    "parent": "Neck",
+    "head": [
+     0.00407,
+     1.66377,
+     0.03101
+    ],
+    "tail": [
+     0,
+     1.72201,
+     0.04752
+    ]
+   },
+   "Head": {
+    "parent": "Neck1",
+    "head": [
+     0,
+     1.72201,
+     0.04752
+    ],
+    "tail": [
+     0,
+     1.8821,
+     0.04693
+    ]
+   },
+   "LHipJoint": {
+    "parent": "Hips",
+    "head": [
+     0,
+     1.03294,
+     0.00758
+    ],
+    "tail": [
+     0.11442,
+     1.0256,
+     -0.00331
+    ]
+   },
+   "LeftShoulder": {
+    "parent": "Spine1",
+    "head": [
+     0.0242,
+     1.54214,
+     0.02955
+    ],
+    "tail": [
+     0.21363,
+     1.51232,
+     0.02259
+    ]
+   },
+   "LeftArm": {
+    "parent": "LeftShoulder",
+    "head": [
+     0.21363,
+     1.51232,
+     0.02259
+    ],
+    "tail": [
+     0.39421,
+     1.30505,
+     0.02227
+    ]
+   },
+   "LeftForeArm": {
+    "parent": "LeftArm",
+    "head": [
+     0.39421,
+     1.30505,
+     0.02227
+    ],
+    "tail": [
+     0.53457,
+     1.17089,
+     0.22131
+    ]
+   },
+   "LeftHand": {
+    "parent": "LeftForeArm",
+    "head": [
+     0.53457,
+     1.17089,
+     0.22131
+    ],
+    "tail": [
+     0.54788,
+     1.15394,
+     0.25322
+    ]
+   },
+   "LThumb": {
+    "parent": "LeftHand",
+    "head": [
+     0.53668,
+     1.16423,
+     0.27357
+    ],
+    "tail": [
+     0.51185,
+     1.15464,
+     0.29815
+    ]
+   },
+   "LeftFingerBase": {
+    "parent": "LeftHand",
+    "head": [
+     0.54788,
+     1.15394,
+     0.25322
+    ],
+    "tail": [
+     0.56693,
+     1.12798,
+     0.3334
+    ]
+   },
+   "LeftUpLeg": {
+    "parent": "LHipJoint",
+    "head": [
+     0.11442,
+     1.0256,
+     -0.00331
+    ],
+    "tail": [
+     0.15505,
+     0.55105,
+     0.03216
+    ]
+   },
+   "LeftLeg": {
+    "parent": "LeftUpLeg",
+    "head": [
+     0.15505,
+     0.55105,
+     0.03216
+    ],
+    "tail": [
+     0.20553,
+     0.08927,
+     0.01636
+    ]
+   },
+   "LeftFoot": {
+    "parent": "LeftLeg",
+    "head": [
+     0.20553,
+     0.08927,
+     0.01636
+    ],
+    "tail": [
+     0.21994,
+     0.04009,
+     0.16881
+    ]
+   },
+   "LeftHandFinger1": {
+    "parent": "LeftFingerBase",
+    "head": [
+     0.56693,
+     1.12798,
+     0.3334
+    ],
+    "tail": [
+     0.57056,
+     1.1109,
+     0.35823
+    ]
+   },
+   "LeftToeBase": {
+    "parent": "LeftFoot",
+    "head": [
+     0.21994,
+     0.04009,
+     0.16881
+    ],
+    "tail": [
+     0.22043,
+     0.0374,
+     0.19112
+    ]
+   },
+   "RHipJoint": {
+    "parent": "Hips",
+    "head": [
+     0,
+     1.03294,
+     0.00758
+    ],
+    "tail": [
+     -0.11442,
+     1.0256,
+     -0.00331
+    ]
+   },
+   "RightShoulder": {
+    "parent": "Spine1",
+    "head": [
+     -0.0242,
+     1.54214,
+     0.02955
+    ],
+    "tail": [
+     -0.21363,
+     1.51232,
+     0.02259
+    ]
+   },
+   "RightArm": {
+    "parent": "RightShoulder",
+    "head": [
+     -0.21363,
+     1.51232,
+     0.02259
+    ],
+    "tail": [
+     -0.39421,
+     1.30505,
+     0.02227
+    ]
+   },
+   "RightForeArm": {
+    "parent": "RightArm",
+    "head": [
+     -0.39421,
+     1.30505,
+     0.02227
+    ],
+    "tail": [
+     -0.53457,
+     1.17089,
+     0.22131
+    ]
+   },
+   "RightHand": {
+    "parent": "RightForeArm",
+    "head": [
+     -0.53457,
+     1.17089,
+     0.22131
+    ],
+    "tail": [
+     -0.54788,
+     1.15394,
+     0.25322
+    ]
+   },
+   "RThumb": {
+    "parent": "RightHand",
+    "head": [
+     -0.53668,
+     1.16423,
+     0.27357
+    ],
+    "tail": [
+     -0.51185,
+     1.15464,
+     0.29815
+    ]
+   },
+   "RightFingerBase": {
+    "parent": "RightHand",
+    "head": [
+     -0.54788,
+     1.15394,
+     0.25322
+    ],
+    "tail": [
+     -0.56693,
+     1.12798,
+     0.3334
+    ]
+   },
+   "RightUpLeg": {
+    "parent": "RHipJoint",
+    "head": [
+     -0.11442,
+     1.0256,
+     -0.00331
+    ],
+    "tail": [
+     -0.15505,
+     0.55105,
+     0.03216
+    ]
+   },
+   "RightLeg": {
+    "parent": "RightUpLeg",
+    "head": [
+     -0.15505,
+     0.55105,
+     0.03216
+    ],
+    "tail": [
+     -0.20553,
+     0.08927,
+     0.01636
+    ]
+   },
+   "RightFoot": {
+    "parent": "RightLeg",
+    "head": [
+     -0.20553,
+     0.08927,
+     0.01636
+    ],
+    "tail": [
+     -0.21994,
+     0.04009,
+     0.16881
+    ]
+   },
+   "RightHandFinger1": {
+    "parent": "RightFingerBase",
+    "head": [
+     -0.56693,
+     1.12798,
+     0.3334
+    ],
+    "tail": [
+     -0.57056,
+     1.1109,
+     0.35823
+    ]
+   },
+   "RightToeBase": {
+    "parent": "RightFoot",
+    "head": [
+     -0.21994,
+     0.04009,
+     0.16881
+    ],
+    "tail": [
+     -0.22043,
+     0.0374,
+     0.19112
+    ]
+   }
+  },
+  "tris": {
+   "body": 10010,
+   "body_forearms": 7950,
+   "kit_shirt": 3748,
+   "kit_decal_back": 442,
+   "kit_decal_front": 1092,
+   "kit_shorts": 1372,
+   "kit_socks": 764,
+   "kit_boots": 3472,
+   "gk_shirt": 5096,
+   "gk_decal_back": 442,
+   "gk_gloves": 6586,
+   "body_lod1": 1320,
+   "body_forearms_lod1": 1222,
+   "kit_shirt_lod1": 552,
+   "kit_decal_back_lod1": 64,
+   "kit_shorts_lod1": 180,
+   "kit_socks_lod1": 96,
+   "kit_boots_lod1": 624,
+   "gk_shirt_lod1": 648,
+   "gk_decal_back_lod1": 64,
+   "gk_gloves_lod1": 1100,
+   "eyes": 2040,
+   "eyebrows": 192,
+   "eyelashes": 368,
+   "hair": 3344
+  }
+ }
+]

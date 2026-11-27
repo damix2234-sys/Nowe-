@@ -1,0 +1,123 @@
+{
+ "clips": {
+  "idle": {
+   "duration": 3.3333,
+   "loop": true,
+   "src": "77_02",
+   "speed": 0.006
+  },
+  "walk": {
+   "duration": 1.1333,
+   "loop": true,
+   "src": "35_01",
+   "speed": 1.367
+  },
+  "jog": {
+   "duration": 0.7333,
+   "loop": true,
+   "src": "35_17",
+   "speed": 3.325
+  },
+  "run": {
+   "duration": 0.7,
+   "loop": true,
+   "src": "09_01",
+   "speed": 3.833
+  },
+  "dribble": {
+   "duration": 0.8667,
+   "loop": true,
+   "src": "16_35",
+   "speed": 2.777
+  },
+  "shot": {
+   "duration": 0.8667,
+   "loop": false,
+   "src": "10_05",
+   "event": 0.292
+  },
+  "pass": {
+   "duration": 0.8,
+   "loop": false,
+   "src": "10_03",
+   "event": 0.3
+  },
+  "header": {
+   "duration": 1.1333,
+   "loop": false,
+   "src": "13_39",
+   "event": 0.567
+  },
+  "fall": {
+   "duration": 0.9,
+   "loop": false,
+   "src": "90_16"
+  },
+  "getup": {
+   "duration": 2.9333,
+   "loop": false,
+   "src": "111_06"
+  },
+  "celebrate": {
+   "duration": 3.1667,
+   "loop": false,
+   "src": "79_69"
+  },
+  "slide": {
+   "duration": 0.9667,
+   "loop": false,
+   "src": "ręczna",
+   "event": 0.2
+  },
+  "gk_ready": {
+   "duration": 1.1,
+   "loop": true,
+   "src": "ręczna"
+  },
+  "gk_dive_left": {
+   "duration": 1.2,
+   "loop": false,
+   "src": "ręczna",
+   "event": 0.42
+  },
+  "gk_dive_right": {
+   "duration": 1.2,
+   "loop": false,
+   "src": "ręczna",
+   "event": 0.42
+  },
+  "gk_hold": {
+   "duration": 1,
+   "loop": true,
+   "src": "ręczna"
+  },
+  "gk_catch_high": {
+   "duration": 0.8,
+   "loop": false,
+   "src": "ręczna",
+   "event": 0.2
+  },
+  "throw_in": {
+   "duration": 1.2667,
+   "loop": false,
+   "src": "ręczna",
+   "event": 0.62
+  },
+  "tackle": {
+   "duration": 0.7,
+   "loop": false,
+   "src": "ręczna",
+   "event": 0.16
+  },
+  "stumble": {
+   "duration": 0.6,
+   "loop": false,
+   "src": "ręczna"
+  }
+ },
+ "hipsRest": [
+  0,
+  1.00553,
+  0.00731
+ ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "selekcjoner-models",
+  "private": true,
+  "type": "module",
+  "description": "Budowa modeli 3D piłkarzy i animacji (MakeHuman CC0 + CMU mocap) do trybu zawodnika",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "pngjs": "^7.0.0",
+    "three": "^0.170.0"
+  }
+}

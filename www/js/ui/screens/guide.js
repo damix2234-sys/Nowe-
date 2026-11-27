@@ -234,9 +234,12 @@ const SECTIONS = [
       <li>W zakładce <b>Rozwój</b> wydajesz punkty na dowolne atrybuty. Im wyższy atrybut, tym drożej, a powyżej potencjału kilka razy drożej.</li>
       <li><b>Dalej</b> rozgrywa mecze tygodnia: ligę, puchar albo mecze reprezentacji.</li>
     </ul>
-    <h4>Mecz na boisku 2D: sterujesz swoim zawodnikiem</h4>
+    <h4>Mecz na boisku: sterujesz swoim zawodnikiem</h4>
     <ul>
-      <li>Przycisk <b>Graj na boisku</b> uruchamia mecz 2D. Twój zawodnik ma żółty pierścień i strzałkę nad głową, a kamera podąża za nim.</li>
+      <li>Przycisk <b>Graj na boisku</b> uruchamia mecz w trójwymiarze, widziany <b>z oczu Twojego zawodnika</b>. Wszyscy piłkarze to realistyczne modele 3D ludzi w strojach drużyn, z numerami i nazwiskami na plecach, poruszający się według prawdziwych nagrań ruchu.</li>
+      <li><b>Rozglądanie się:</b> przesuń palcem po ekranie poza drążkiem i przyciskami. Dwa szybkie dotknięcia obracają widok w stronę piłki. Spójrz w dół, a zobaczysz swoje nogi i piłkę przy stopach. Drążek działa względem kierunku patrzenia: do góry to zawsze bieg tam, gdzie patrzysz.</li>
+      <li><b>Minimapa</b> w rogu pokazuje całe boisko: Ciebie na żółto, kolegów i rywali w barwach drużyn, piłkę na biało i kierunek, w którym patrzysz.</li>
+      <li><b>Widok:</b> przycisk na dole przełącza między widokiem z oczu, kamerą telewizyjną z trybuny i dawnym boiskiem 2D. Gra zapamiętuje wybór. Gdy urządzenie nie obsługuje grafiki 3D, gra sama włącza widok 2D.</li>
       <li><b>Drążek</b>: dotknij lewej połowy ekranu, a drążek pojawi się pod palcem. Lekkie wychylenie to bieg, pełne to sprint. Twoją postacią sterujesz tylko Ty: gdy puścisz drążek, stoi w miejscu, a z piłką nic nie zrobi bez Twojego polecenia.</li>
       <li><b>Zderzenia:</b> zawodnicy stykają się krawędziami i nie wchodzą na siebie: przepychacie się bokami, a mniej cofa się ten, kto ma więcej Siły i Równowagi. Przez rywala przejdziesz tylko udanym dryblingiem.</li>
       <li><b>Piłka:</b> podanie od partnera i wolna piłka trzymają się Twojej nogi i nie przelatują przez Ciebie. Partnerzy podają w nogi albo tam, dokąd biegniesz. Przejęcie podania rywala zależy od Przewidywania i ustawienia.</li>
@@ -249,7 +252,7 @@ const SECTIONS = [
       <li><b>Zawołaj:</b> prośba do partnera z piłką o podanie. Koledzy z lepszą relacją podają do Ciebie częściej.</li>
       <li>Wszystko zależy od statystyk: celność podań od Podań i Techniki, strzał od Wykończenia albo Strzałów z dystansu w starciu z Refleksem bramkarza, drybling od Dryblingu w starciu z Odbiorem rywala, szybkość biegu od Szybkości, rozpędzanie od Przyspieszenia, zwroty od Zwinności. Obrońcy mogą zablokować strzał, a bramkarz z lepszymi statystykami obroni więcej.</li>
       <li>Na komputerze: strzałki albo WASD, J podanie, K strzał, L drybling albo odbiór, I długie albo wślizg.</li>
-      <li>Tempo meczu zmienisz przyciskiem Tempo. Przycisk z lupą przełącza kamerę: całe boisko albo jeden z pięciu poziomów przybliżenia, a gra zapamiętuje Twój wybór. Symuluj dogrywa resztę meczu, a Twój zawodnik gra wtedy sam.</li>
+      <li>Tempo meczu zmienisz przyciskiem Tempo. W widoku 2D przycisk z lupą przełącza przybliżenie: całe boisko albo jeden z pięciu poziomów. Symuluj dogrywa resztę meczu, a Twój zawodnik gra wtedy sam.</li>
       <li>Rezerwowy wchodzi z ławki w trakcie meczu. Gdy nie ma Cię w kadrze meczowej, mecz rozgrywa się bez Ciebie.</li>
     </ul>
     <h4>Szybki mecz z decyzjami</h4>
