@@ -237,28 +237,10 @@ function liveStart() {
 }
 function stopLive() { if (L && L.pitch) { L.pitch.destroy(); L.pitch = null; } orient(false); }
 
-// widok meczu: z oczu zawodnika (3D), kamera telewizyjna (3D) albo boisko 2D
-const VIEW_NAMES = { fp: 'Z oczu', tv: 'Kamera TV', '2d': 'Widok 2D' };
-const VIEW_ORDER = ['fp', 'tv', '2d'];
-function liveView() { const v = getSettings().liveView; return VIEW_ORDER.includes(v) ? v : 'fp'; }
-/** Rozglądanie się w widoku z oczu: przesuwanie palcem po ekranie poza drążkiem i przyciskami; dwa dotknięcia: widok na piłkę. */
-function bindLook(root, p3) {
-  const cv = root.querySelector('#lv-pitch');
-  if (!cv) return;
-  let id = null, lx = 0, ly = 0, lastTap = 0;
-  cv.addEventListener('pointerdown', (e) => {
-    if (id != null) return;
-    id = e.pointerId; lx = e.clientX; ly = e.clientY;
-    const now = performance.now();
-    if (now - lastTap < 300) p3.faceBall();
-    lastTap = now;
-    try { cv.setPointerCapture(id); } catch (err) { /* brak */ }
-    e.preventDefault();
-  });
-  cv.addEventListener('pointermove', (e) => { if (e.pointerId !== id) return; p3.look(e.clientX - lx, e.clientY - ly); lx = e.clientX; ly = e.clientY; });
-  const up = (e) => { if (e.pointerId === id) id = null; };
-  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-}
+// widok meczu: kamera telewizyjna 3D (z góry, z trybuny bocznej jak w grach FIFA), bliższa kamera 3D albo boisko 2D
+const VIEW_NAMES = { tv: 'Kamera TV', near: 'Kamera bliska', '2d': 'Widok 2D' };
+const VIEW_ORDER = ['tv', 'near', '2d'];
+function liveView() { const v = getSettings().liveView; return VIEW_ORDER.includes(v) ? v : 'tv'; }
 
 // orientacja ekranu: na czas meczu 2D poziomo (Android: wtyczka ScreenOrientation, przeglądarka: API ekranu)
 let SO = null;
@@ -298,7 +280,7 @@ function liveFrame() {
   const sim = L.sim;
   if (!L.autoSim && (!sim.ctrl || sim.ctrl.state === 'gone')) sim.ctrl = sim.agentOf(L.side, USER_PID);
   if (L.pitch && L.pitch.is3d) {
-    // widok 3D: drążek działa względem kierunku patrzenia, który zmienia się przy rozglądaniu
+    // widok 3D: drążek działa względem kamery (góra ekranu = w głąb boiska)
     if (L.joyU) { const w = screenToWorld(L.joyU.x, L.joyU.y); sim.input.jx = w.x; sim.input.jy = w.y; }
   } else if (L.pitch) { const r = rotFor(sim); if (r !== (L.pitch.rot || 0)) { L.pitch.rot = r; L.pitch.resize(); if (L.joyU) { const w = screenToWorld(L.joyU.x, L.joyU.y); sim.input.jx = w.x; sim.input.jy = w.y; } } }
   liveSubCheck(M, sim, L.side);
@@ -426,7 +408,6 @@ screen('clive', {
       L.pitch = p3;
       L.own = undefined;
       bindLive(root);
-      bindLook(root, p3);
       p3.load((f) => { const b = document.getElementById('lv-load-bar'); if (b) b.style.width = `${Math.round(5 + f * 95)}%`; }).then((ok) => {
         const ld = document.getElementById('lv-load');
         if (ld) ld.remove();
@@ -442,7 +423,7 @@ screen('clive', {
       });
       return;
     }
-    if (L.pitch && L.pitch.is3d) { bindLive(root); bindLook(root, L.pitch); L.own = undefined; if (!L.paused && L.pitch.ready) L.pitch.play(); return; }
+    if (L.pitch && L.pitch.is3d) { bindLive(root); L.own = undefined; if (!L.paused && L.pitch.ready) L.pitch.play(); return; }
     if (!L.pitch) {
       orient(true);
       L.pitch = new Pitch2D(cv, L.sim, { frame: liveFrame });
@@ -932,7 +913,7 @@ actions({
     const cur = liveView();
     const next = VIEW_ORDER[(VIEW_ORDER.indexOf(cur) + 1) % VIEW_ORDER.length];
     const st = getSettings(); st.liveView = next; setSettings(st);
-    // z oczu ↔ kamera TV: ten sam widok 3D, tylko inna kamera
+    // kamera TV ↔ kamera bliska: ten sam widok 3D, tylko inna kamera
     if (L.pitch && L.pitch.is3d && next !== '2d') { L.pitch.mode = next; const b = document.getElementById('lv-view'); if (b) b.textContent = VIEW_NAMES[next]; return; }
     if (L.pitch) { L.pitch.destroy(); L.pitch = null; }
     rerender();

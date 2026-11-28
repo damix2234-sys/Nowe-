@@ -80,7 +80,13 @@ function clip(name, keys, { loop = false, event = null } = {}) {
 // ---------------------------------------------------------------------------------------------
 // pozy
 // ---------------------------------------------------------------------------------------------
-const STAND = { dirs: {} };
+// swobodna postawa: ręce opuszczone wzdłuż ciała, lekko ugięte w łokciach (nie poza spoczynkowa modelu)
+const STAND = {
+  dirs: {
+    LeftArm: D(0.16, -0.98, 0.02), LeftForeArm: D(0.08, -0.93, 0.32), LeftHand: D(0.04, -0.9, 0.42),
+    RightArm: D(-0.16, -0.98, 0.02), RightForeArm: D(-0.08, -0.93, 0.32), RightHand: D(-0.04, -0.9, 0.42),
+  },
+};
 const RUNNING = {
   rot: [10, 0, 0],
   dirs: {
@@ -108,11 +114,14 @@ const GK_READY = {
     LowerBack: D(0, 0.9, 0.42), Spine: D(0, 0.92, 0.38), Spine1: D(0, 0.95, 0.3), Neck: D(0, 0.95, -0.1), Head: D(0, 0.98, -0.15),
     LeftUpLeg: D(0.28, -0.82, 0.5), LeftLeg: D(0.12, -0.95, -0.3), LeftFoot: D(0.1, -0.3, 0.95),
     RightUpLeg: D(-0.28, -0.82, 0.5), RightLeg: D(-0.12, -0.95, -0.3), RightFoot: D(-0.1, -0.3, 0.95),
-    LeftArm: D(0.5, -0.55, 0.65), LeftForeArm: D(0.25, -0.15, 0.95), LeftHand: D(0.15, 0.1, 0.98),
-    RightArm: D(-0.5, -0.55, 0.65), RightForeArm: D(-0.25, -0.15, 0.95), RightHand: D(-0.15, 0.1, 0.98),
+    LeftArm: D(0.36, -0.8, 0.42), LeftForeArm: D(0.16, 0.02, 0.99), LeftHand: D(0.08, 0.35, 0.93),
+    RightArm: D(-0.36, -0.8, 0.42), RightForeArm: D(-0.16, 0.02, 0.99), RightHand: D(-0.08, 0.35, 0.93),
   },
 };
-const GK_READY2 = { ...GK_READY, hips: [0, -0.17, 0] };
+// lekkie sprężynowanie i przenoszenie ciężaru z nogi na nogę
+const GK_READY2 = { ...GK_READY, hips: [0, -0.175, 0.01] };
+const GK_READY_L = { ...GK_READY, hips: [0.025, -0.155, 0], rot: [0, 0, 2.5] };
+const GK_READY_R = { ...GK_READY, hips: [-0.025, -0.155, 0], rot: [0, 0, -2.5] };
 
 // parada w lewo (dla zawodnika): odbicie, lot bokiem z wyprostowanymi rękami, lądowanie na boku
 const DIVE_PUSH = {
@@ -194,21 +203,21 @@ const LUNGE = {
 
 // zachwianie po minięciu przez rywala
 const STUMBLE = {
-  hips: [0, -0.12, -0.05], rot: [-12, 10, 6],
+  hips: [0, -0.1, -0.04], rot: [-7, 9, 5],
   dirs: {
-    LeftArm: D(0.8, 0.1, -0.5), LeftForeArm: D(0.7, 0.5, 0.2), RightArm: D(-0.8, 0.2, 0.4), RightForeArm: D(-0.6, 0.7, 0.3),
+    LeftArm: D(0.88, -0.38, -0.28), LeftForeArm: D(0.75, -0.05, 0.6), RightArm: D(-0.85, -0.3, 0.38), RightForeArm: D(-0.6, 0.05, 0.78),
     LeftUpLeg: D(0.2, -0.9, 0.35), LeftLeg: D(0.1, -0.85, -0.5), RightUpLeg: D(-0.15, -0.95, -0.25),
   },
 };
 
 export const HAND = [
   clip('slide', [{ t: 0, pose: RUNNING }, { t: 0.18, pose: SLIDE }, { t: 0.7, pose: { ...SLIDE, hips: [0, -0.64, 0] } }, { t: 0.95, pose: { ...SLIDE, hips: [0, -0.6, 0] } }], { event: 0.2 }),
-  clip('gk_ready', [{ t: 0, pose: GK_READY }, { t: 0.55, pose: GK_READY2 }, { t: 1.1, pose: GK_READY }], { loop: true }),
+  clip('gk_ready', [{ t: 0, pose: GK_READY }, { t: 0.3, pose: GK_READY_L }, { t: 0.6, pose: GK_READY2 }, { t: 0.9, pose: GK_READY_R }, { t: 1.2, pose: GK_READY }], { loop: true }),
   clip('gk_dive_left', [{ t: 0, pose: GK_READY }, { t: 0.14, pose: DIVE_PUSH }, { t: 0.42, pose: DIVE_AIR }, { t: 0.78, pose: DIVE_LAND }, { t: 1.2, pose: DIVE_LAND }], { event: 0.42 }),
   clip('gk_dive_right', [{ t: 0, pose: GK_READY }, { t: 0.14, pose: mirror(DIVE_PUSH) }, { t: 0.42, pose: mirror(DIVE_AIR) }, { t: 0.78, pose: mirror(DIVE_LAND) }, { t: 1.2, pose: mirror(DIVE_LAND) }], { event: 0.42 }),
   clip('gk_hold', [{ t: 0, pose: GK_HOLD }, { t: 1, pose: GK_HOLD }], { loop: true }),
   clip('gk_catch_high', [{ t: 0, pose: GK_READY }, { t: 0.2, pose: GK_CATCH_HIGH }, { t: 0.45, pose: GK_CATCH_HIGH }, { t: 0.8, pose: GK_HOLD }], { event: 0.2 }),
   clip('throw_in', [{ t: 0, pose: STAND }, { t: 0.35, pose: THROW_BACK }, { t: 0.62, pose: THROW_FWD }, { t: 0.85, pose: THROW_END }, { t: 1.25, pose: STAND }], { event: 0.62 }),
   clip('tackle', [{ t: 0, pose: RUNNING }, { t: 0.16, pose: LUNGE }, { t: 0.4, pose: LUNGE }, { t: 0.7, pose: STAND }], { event: 0.16 }),
-  clip('stumble', [{ t: 0, pose: STAND }, { t: 0.15, pose: STUMBLE }, { t: 0.35, pose: { ...STUMBLE, rot: [8, -6, -4] } }, { t: 0.6, pose: STAND }]),
+  clip('stumble', [{ t: 0, pose: STAND }, { t: 0.15, pose: STUMBLE }, { t: 0.35, pose: { ...STUMBLE, rot: [6, -5, -3] } }, { t: 0.6, pose: STAND }]),
 ];

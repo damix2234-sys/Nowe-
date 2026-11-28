@@ -30,7 +30,8 @@ model.traverse((o) => {
   const top = ((o.parent && o.parent.type === 'Group' && !o.parent.isBone) ? o.parent.name : o.name).replace(/_\d+$/, '');
   if (o.material.name.includes('decal')) o.visible = false;
   if (gk && ['kit_shirt', 'body_forearms', 'kit_decal_front'].includes(top)) o.visible = false;
-  if (!gk && ['gk_shirt', 'gk_gloves', 'gk_decal_back'].includes(top)) o.visible = false;
+  if (!gk && ['gk_shirt', 'gk_gloves', 'gk_decal_back'].includes(top.replace('_lod1', ''))) o.visible = false;
+  if (top.endsWith('_lod1')) o.visible = false;
 });
 const meta = ag.scene.userData;
 const clip = ag.animations.find((a) => a.name === clipName);

@@ -21,10 +21,15 @@ const target = { bones: ref.skeleton, order: Object.keys(ref.skeleton) };
 // ---------------------------------------------------------------------------------------------
 const CLIPS = [
   ['idle', '77_02', 60, 920, { loop: [300, 560], plant: true }],
-  ['walk', '35_01', 0, 358, { loop: [110, 160], plant: true }],
-  ['jog', '35_17', 0, 167, { loop: [60, 100] }],
-  ['run', '09_01', 0, 148, { loop: [45, 85] }],
-  ['dribble', '16_35', 0, 162, { loop: [60, 110], speed: 0.9 }],
+  // chód, trucht, bieg, sprint: cykle od wysuniętej lewej stopy (do płynnego mieszania w grze)
+  ['walk', '35_01', 0, 358, { loop: [110, 160], plant: true, phase: true, dir: 'fwd' }],
+  ['jog', '35_22', 0, 167, { loop: [60, 100], phase: true, dir: 'fwd' }],
+  ['run', '127_08', 20, 139, { loop: [45, 90], phase: true, dir: 'fwd' }],
+  ['sprint', '141_03', 95, 230, { loop: [68, 96], phase: true, dir: 'fwd' }],
+  ['dribble', '16_35', 0, 162, { loop: [60, 110], speed: 0.9, phase: true, dir: 'fwd' }],
+  // ruch tyłem i bokiem (krycie, ustawianie się twarzą do akcji)
+  ['walk_back', '141_31', 75, 280, { loop: [110, 170], plant: true, phase: true, facing: 'pelvis', dir: 'back' }],
+  ['shuffle_r', '102_27', 40, 171, { loop: [40, 90], plant: true, phase: true, facing: 'pelvis', dir: 'right', mirror: 'shuffle_l' }],
   ['shot', '10_05', 268, 372, { event: 303, plant: true }],
   ['pass', '10_03', 100, 196, { event: 136, plant: true }],
   ['header', '13_39', 110, 245, { event: 178 }],
@@ -62,8 +67,8 @@ function findLoop(asf, frames, a, b, [pmin, pmax]) {
   return best;
 }
 
-function yawFor(asf, frames, a, b, loop, keyFrame) {
-  if (loop) {
+function yawFor(asf, frames, a, b, loop, keyFrame, facing) {
+  if (loop && facing !== 'pelvis') {
     const p0 = A.fk(asf, frames[a]).P.root, p1 = A.fk(asf, frames[b - 1]).P.root;
     const dx = p1[0] - p0[0], dz = p1[2] - p0[2];
     if (Math.hypot(dx, dz) > 0.5) return A.ry(-Math.atan2(dx, dz));
@@ -80,7 +85,7 @@ function mocapClip([name, subj, a, b, o]) {
   const Q = A.alignment(asf, target);
   let s = a, len = b - a;
   if (o.loop) { const L = findLoop(asf, frames, a, b, o.loop); s = L.s; len = L.p; console.log(`  ${name}: cykl od ${s}, ${len} klatek (${(len / SRC).toFixed(2)} s)`); }
-  const yaw = yawFor(asf, frames, s, s + len, !!o.loop, o.event);
+  const yaw = yawFor(asf, frames, s, s + len, !!o.loop, o.event ?? (o.facing === 'pelvis' ? s + Math.floor(len / 2) : undefined), o.facing);
   const speed = o.speed || 1;
   const dur = len / SRC / speed;
   const n = Math.max(2, Math.round(dur * FPS) + (o.loop ? 0 : 1));
@@ -147,11 +152,33 @@ function mocapClip([name, subj, a, b, o]) {
     const sm = off.map((_, i) => { let s2 = 0, n = 0; for (let j = i - 2; j <= i + 2; j++) { const jj = o.loop ? (j + off.length) % off.length : Math.max(0, Math.min(off.length - 1, j)); s2 += off[jj]; n++; } return s2 / n; });
     out.forEach((fr, i) => { fr.hips[1] += sm[i]; });
   } else for (const fr of out) fr.hips[1] += want - minY;
+  // początek cyklu: lewa stopa najbardziej z przodu (wspólna faza dla mieszania chodu, truchtu i biegu)
+  if (o.phase) {
+    let best = -Infinity, k0 = 0;
+    out.forEach((fr, i) => { const P = A.targetFK(target, fr.local, fr.hips); const d = P.LeftFoot[2] - P.Hips[2]; if (d > best) { best = d; k0 = i; } });
+    const rot = out.slice(k0).concat(out.slice(0, k0));
+    rot.forEach((fr, i) => { fr.t = i / FPS; });
+    out.length = 0; out.push(...rot);
+  }
   const meta = { duration: +(out[out.length - 1].t + (o.loop ? 1 / FPS : 0)).toFixed(4), loop: !!o.loop, src: subj };
+  if (o.dir) meta.dir = o.dir;
   // naturalna prędkość biegu klipu (m/s) do dopasowania tempa animacji do ruchu zawodnika
   if (o.loop) meta.speed = +((Math.hypot(r1[0] - r0[0], r1[2] - r0[2]) / (T || 1)) * scale).toFixed(3);
   if (o.event != null) meta.event = +(((o.event - s) / SRC) / speed).toFixed(3);
   return { name, frames: out, meta };
+}
+
+/** Lustrzane odbicie klipu (lewa ↔ prawa): np. krok boczny w prawo → w lewo. */
+function mirrorClip(c, name) {
+  const sw = (n) => n.replace(/^Left/, '#').replace(/^Right/, 'Left').replace(/^#/, 'Right').replace(/^LHip/, '#').replace(/^RHip/, 'LHip').replace(/^#/, 'RHip').replace(/^LThumb/, '#').replace(/^RThumb/, 'LThumb').replace(/^#/, 'RThumb');
+  const frames = c.frames.map((f) => {
+    const local = {};
+    for (const [k, q] of Object.entries(f.local)) local[sw(k)] = [q[0], -q[1], -q[2], q[3]];
+    return { t: f.t, local, hips: [-f.hips[0], f.hips[1], f.hips[2]] };
+  });
+  const meta = { ...c.meta, src: c.meta.src + ' (lustro)' };
+  if (meta.dir === 'right') meta.dir = 'left'; else if (meta.dir === 'left') meta.dir = 'right';
+  return { name, frames, meta };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -169,7 +196,12 @@ async function main() {
     if (b.parent) nodes[b.parent].addChild(nodes[n]); else scene.addChild(nodes[n]);
   }
   const clips = [];
-  for (const c of CLIPS) { console.log('nagranie', c[0], c[1]); clips.push(mocapClip(c)); }
+  for (const c of CLIPS) {
+    console.log('nagranie', c[0], c[1]);
+    const clip = mocapClip(c);
+    clips.push(clip);
+    if (c[4].mirror) clips.push(mirrorClip(clip, c[4].mirror));
+  }
   for (const h of HAND) { console.log('ręcznie', h.name); clips.push(h.build(target)); }
   const metas = {};
   for (const c of clips) {

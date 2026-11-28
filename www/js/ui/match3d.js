@@ -1,5 +1,5 @@
 // Widok meczu 3D (tryb zawodnika): realistyczne modele piłkarzy (MakeHuman CC0) z animacjami z nagrań ruchu (CMU)
-// i ręcznymi, stadion, piłka, kamera z oczu sterowanego zawodnika albo kamera telewizyjna, minimapa.
+// i ręcznymi, stadion, piłka, kamera telewizyjna z góry z trybuny bocznej (jak w grach FIFA), minimapa.
 // Ten sam interfejs co Pitch2D (play, pause, destroy, attach, setRate), więc ekran meczu może przełączać widoki.
 import * as THREE from '../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../vendor/three/GLTFLoader.js';
@@ -163,12 +163,25 @@ function frontDecal(num, color, crest) {
 // ---------------------------------------------------------------------------------------------
 // zawodnik: model, animacje, wybór ruchu
 // ---------------------------------------------------------------------------------------------
+// Ruch: drabina prędkości do przodu (chód → trucht → bieg → sprint) z jedną wspólną fazą kroku, więc
+// przejścia są płynne i stopy nie ślizgają się; do tego cofanie się i krok odstawno-dostawny w obie strony.
+const FWD = ['walk', 'jog', 'run', 'sprint'];
+const DIRS = ['walk_back', 'shuffle_r', 'shuffle_l'];
+const POSES = ['idle', 'gk_ready', 'gk_hold'];
+const KICKS = new Set(['shot', 'pass', 'header', 'throw_in']);
+const HOLD = { fall: 'down', gk_dive_left: 'dive', gk_dive_right: 'dive', slide: 'slide' };
+// kopnięcie: animacja startuje tuż przed uderzeniem i jest przyspieszona, piłka czeka przy stopie do kontaktu
+const SYNC_LEAD = 0.085, SYNC_SCALE = 1.4;
+const ease = (cur, tgt, dt, tau) => cur + (tgt - cur) * (1 - Math.exp(-dt / tau));
+const sstep = (x) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
+
 class PlayerView {
   constructor(view, agent, side, variant, opts) {
     this.v = view; this.a = agent; this.side = side; this.variant = variant;
     const T = view.templates[variant];
     this.root = skClone(T.scene);
     this.root.name = `p${side}_${agent.pid}`;
+    this.root.rotation.order = 'YXZ';
     this.lod0 = []; this.lod1 = []; this.gkOnly = []; this.fieldOnly = []; this.faceParts = [];
     const isGk = !!agent.gk || opts.gk;
     this.isGk = isGk;
@@ -213,35 +226,32 @@ class PlayerView {
       if (!meta.loop) { act.setLoop(THREE.LoopOnce, 1); act.clampWhenFinished = true; }
       this.actions[name] = act;
     }
-    this.cur = null; this.oneShot = null; this.yaw = yawOf(agent.face || 0); this.lastState = agent.state;
-    this.head = this.root.getObjectByName('Head');
-    this.neck1 = this.root.getObjectByName('Neck1');
     this.hips = this.root.getObjectByName('Hips');
-    this.play(isGk ? 'gk_ready' : 'idle', 0);
-    this.prevKickT = 0; this.lastShot = -9;
-  }
-
-  /** Widok z oczu: własna postać bez głowy i szyi (trójkąty usunięte, nie ściśnięte), z powrotem w kamerze TV. */
-  setFirstPerson(on) {
-    if (this.fpOn === on) return;
-    this.fpOn = on;
-    if (!this.fpGeo) {
-      this.fpGeo = new Map();
-      for (const o of this.lod0) {
-        if (!o.isSkinnedMesh || !o.geometry.index) continue;
-        const bones = o.skeleton.bones;
-        const hide = new Set(bones.map((b, i) => (['Head', 'Neck1', 'Neck', 'Spine1', 'LeftShoulder', 'RightShoulder'].includes(b.name) ? i : -1)).filter((i) => i >= 0));
-        const si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight, idx = o.geometry.index.array;
-        const headW = (v) => { let w = 0; for (let k = 0; k < 4; k++) if (hide.has(si.getComponent(v, k))) w += sw.getComponent(v, k); return w; };
-        const keep = [];
-        for (let i = 0; i < idx.length; i += 3) if (headW(idx[i]) < 0.25 && headW(idx[i + 1]) < 0.25 && headW(idx[i + 2]) < 0.25) keep.push(idx[i], idx[i + 1], idx[i + 2]);
-        if (keep.length === idx.length) continue;
-        const g = o.geometry.clone();
-        g.setIndex(keep);
-        this.fpGeo.set(o, { full: o.geometry, fp: g });
-      }
+    this.head = this.root.getObjectByName('Head');
+    // wzrost wariantu: dłuższe nogi, dłuższy krok
+    this.k = this.hips ? this.hips.position.y / (view.hipsRest[1] || 1) : 1;
+    const h = hashPid(`${side}${agent.pid}`);
+    this.loco = {};
+    for (const name of [...POSES, ...FWD, 'dribble', ...DIRS]) {
+      const act = this.actions[name];
+      if (!act) continue;
+      const meta = view.clipMeta[name] || {};
+      const dur = act.getClip().duration;
+      const sync = !POSES.includes(name);
+      act.enabled = true; act.setEffectiveTimeScale(sync ? 0 : 1); act.setEffectiveWeight(0); act.play();
+      if (!sync) act.time = ((h % 97) / 97) * dur; // postawy nie w jednym rytmie u wszystkich
+      this.loco[name] = { act, w: 0, dur, sync, speed: (meta.speed || 0) * this.k, stride: (meta.speed || 0) * dur * this.k };
     }
-    for (const [o, gg] of this.fpGeo) o.geometry = on ? gg.fp : gg.full;
+    this.ladder = FWD.filter((n) => this.loco[n]).map((n) => this.loco[n]).map((l, i) => ({ ...l, name: FWD.filter((n) => this.loco[n])[i] }));
+    this.phase = (h % 101) / 101;
+    this.os = null; this.osOld = null;
+    this.yaw = yawOf(agent.face || 0); this.yawRate = 0; this.roll = 0; this.leanF = 0;
+    this.vx = 0; this.vy = 0; this.spd = 0; this.acc = 0;
+    this.px = agent.x; this.py = agent.y;
+    this.faceBall = false;
+    this.lastState = agent.state;
+    this.prevKickT = 0; this.lastShot = -9;
+    this.loco[isGk ? 'gk_ready' : 'idle'] && (this.loco[isGk ? 'gk_ready' : 'idle'].w = 1);
   }
 
   setLod(l) {
@@ -256,31 +266,55 @@ class PlayerView {
     }
   }
 
-  play(name, fade = 0.22, { time = 0, scale = 1, once = false } = {}) {
+  /** Ruch jednorazowy (strzał, podanie, parada, upadek…) nałożony na chód i bieg z płynnym wejściem i wyjściem.
+   *  sync: kopnięcie zgrane z chwilą uderzenia piłki (krótki zamach przyspieszony). */
+  shot(name, opts = {}) {
     const act = this.actions[name];
     if (!act) return;
-    if (once) {
-      act.reset(); act.time = time; act.timeScale = scale; act.enabled = true; act.setEffectiveWeight(1);
-      act.fadeIn(fade).play();
-      if (this.cur && this.cur !== act) this.cur.fadeOut(fade);
-      if (this.oneShot && this.oneShot.act !== act) this.oneShot.act.fadeOut(fade);
-      this.oneShot = { name, act, until: (act.getClip().duration - time) / Math.max(0.1, scale) };
-      return;
+    const meta = this.v.clipMeta[name] || {};
+    let time = opts.time ?? 0, scale = opts.scale ?? 1;
+    if (opts.sync && meta.event != null) { time = Math.max(0, meta.event - SYNC_LEAD * SYNC_SCALE); scale = opts.scale ?? SYNC_SCALE; }
+    const prev = this.os;
+    if (prev && prev.act !== act) {
+      if (this.osOld) this.osOld.act.stop();
+      this.osOld = { act: prev.act, w: prev.w };
     }
-    if (this.cur === act) return;
-    act.reset(); act.time = time; act.enabled = true; act.setEffectiveTimeScale(scale); act.setEffectiveWeight(1);
-    if (this.cur) act.crossFadeFrom(this.cur, fade, false); else act.fadeIn(fade);
-    act.play();
-    this.cur = act; this.curName = name;
+    act.reset(); act.time = time; act.setEffectiveTimeScale(scale); act.play();
+    this.os = { name, act, w: prev && prev.act === act ? prev.w : 0, fadeIn: opts.fade ?? 0.1, out: false, dur: act.getClip().duration, kick: KICKS.has(name), ev: meta.event };
+    act.setEffectiveWeight(this.os.w);
+    this.lastShot = this.v.sim.t;
   }
 
-  /** Ruch jednorazowy (strzał, podanie, parada…); time: start od tej chwili klipu (zgranie z kopnięciem). */
-  shot(name, opts = {}) {
-    const meta = this.v.clipMeta[name] || {};
-    let time = opts.time ?? 0;
-    if (opts.sync && meta.event != null) time = Math.max(0, meta.event - 0.1);
-    this.play(name, opts.fade ?? 0.12, { time, scale: opts.scale ?? 1, once: true });
-    this.lastShot = this.v.sim.t;
+  /** Wagi chodu/biegu dla prędkości s (m/s): drabina do przodu, przy prowadzeniu piłki krok dryblingu. */
+  ladderAt(s, own) {
+    const L = this.ladder, w = {};
+    let stride;
+    if (!L.length) return { w, stride: 1.5 };
+    if (s <= L[0].speed) { w[L[0].name] = 1; stride = L[0].stride; }
+    else if (s >= L[L.length - 1].speed) {
+      const top = L[L.length - 1];
+      w[top.name] = 1;
+      // powyżej prędkości nagrania: dłuższy krok i szybsze tempo po równo
+      stride = top.stride * Math.sqrt(s / top.speed);
+    } else {
+      for (let i = 0; i < L.length - 1; i++) {
+        if (s > L[i + 1].speed) continue;
+        const t = (s - L[i].speed) / (L[i + 1].speed - L[i].speed);
+        w[L[i].name] = 1 - t; w[L[i + 1].name] = t;
+        stride = lerp(L[i].stride, L[i + 1].stride, t);
+        break;
+      }
+    }
+    const D = this.loco.dribble;
+    if (own && D) {
+      const d = s <= 3.8 ? 1 : s >= 5.4 ? 0 : (5.4 - s) / 1.6;
+      if (d > 0) {
+        for (const k of Object.keys(w)) w[k] *= 1 - d;
+        w.dribble = d;
+        stride = lerp(stride, D.stride * Math.max(1, Math.sqrt(s / D.speed)), d);
+      }
+    }
+    return { w, stride };
   }
 
   update(dt, camPos) {
@@ -288,65 +322,137 @@ class PlayerView {
     if (a.state === 'gone') { this.root.visible = false; return; }
     this.root.visible = true;
     const [x, z] = W3(a.x, a.y);
-    this.root.position.set(x, 0, z);
-    // stan zawodnika → ruch
+    // czas animacji: czas boiska (tempo, zwolnienia); gdy mecz stoi, postacie oddychają w czasie rzeczywistym
+    const moving = v.simDt > 0;
+    const adt = moving ? v.simDt : Math.min(dt, 0.05);
+    // prędkość z rzeczywistego przesunięcia (także przepychanki i sędziowie); przeniesienie przy stałym fragmencie to nie bieg
+    let tvx = 0, tvy = 0;
+    if (moving) {
+      const dx = a.x - this.px, dy = a.y - this.py;
+      if (Math.hypot(dx, dy) < 12 * v.simDt + 0.5) { tvx = dx / v.simDt; tvy = dy / v.simDt; }
+    }
+    this.px = a.x; this.py = a.y;
     const st = a.state;
+    const still = a.frozenT > 0 || st === 'down';
+    if (still) { tvx = 0; tvy = 0; }
+    this.vx = ease(this.vx, tvx, adt, 0.09); this.vy = ease(this.vy, tvy, adt, 0.09);
+    const s0 = this.spd;
+    this.spd = Math.hypot(this.vx, this.vy);
+    const s = this.spd;
+    this.acc = ease(this.acc, adt > 0 ? (s - s0) / adt : 0, adt, 0.2);
+    // stan zawodnika → ruch jednorazowy
     if (st !== this.lastState) {
-      if (st === 'slide') this.shot('slide', { time: 0.1 });
+      if (st === 'slide') this.shot('slide', { time: 0.1, fade: 0.08 });
       else if (st === 'dive') {
-        const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+        const left = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)); // lewa ręka modelu
         const dir = new THREE.Vector3(a.diveDir || 1, 0, 0);
-        this.shot(right.dot(dir) > 0 ? 'gk_dive_left' : 'gk_dive_right', { time: 0.06, scale: 1.15 });
-      } else if (st === 'down') this.shot('fall', { time: 0.05, scale: 1.1 });
-      else if (st === 'stumble') this.shot('stumble');
-      else if (st === 'jump') this.shot('header', { time: 0.28 });
-      else if (st === 'play' && this.lastState === 'down') this.shot('getup', { time: 0.4, scale: 2.4, fade: 0.3 });
+        this.shot(left.dot(dir) > 0 ? 'gk_dive_left' : 'gk_dive_right', { time: 0.06, scale: 1.15, fade: 0.08 });
+      } else if (st === 'down') this.shot('fall', { time: 0.05, scale: 1.1, fade: 0.1 });
+      else if (st === 'stumble') this.shot('stumble', { fade: 0.1 });
+      else if (st === 'jump') this.shot('header', { time: 0.28, fade: 0.1 });
+      else if (st === 'play' && this.lastState === 'down') this.shot('getup', { time: 0.4, scale: 2.4, fade: 0.25 });
       this.lastState = st;
     }
     // kopnięcie bez zdarzenia (stałe fragmenty): wykryte po starcie licznika kopnięcia
     if (a.kickT > this.prevKickT + 0.1 && sim.t - this.lastShot > 0.25) {
-      const b = sim.ball, sp = Math.hypot(b.vx, b.vy, b.vz);
+      const b = sim.ball, sp = Math.hypot(b.vx, b.vy, b.vz || 0);
       if (v.prevDead === 'throw') this.shot('throw_in', { sync: true });
       else this.shot(sp > 22 ? 'shot' : 'pass', { sync: true });
+      v.kickLag(a);
     }
     this.prevKickT = a.kickT;
-    // obrót ciała: kierunek z silnika, wygładzony
-    let want = yawOf(a.face || 0);
-    // własna postać w widoku z oczu: stojąc lub idąc obraca się tam, gdzie patrzy gracz (tylko wygląd)
-    if (this.mine && v.mode === 'fp' && Math.hypot(a.vx, a.vy) < 1.8) want = v.yaw + Math.PI;
-    this.yaw += wrapA(want - this.yaw) * Math.min(1, dt * 10);
-    this.root.rotation.y = this.yaw;
-    // ruchy jednorazowe trwają do końca
-    if (this.oneShot) {
-      this.oneShot.until -= v.simDt;
-      const hold = (this.oneShot.name === 'fall' && st === 'down') || (this.oneShot.name.startsWith('gk_dive') && st === 'dive') || (this.oneShot.name === 'slide' && st === 'slide');
-      if (this.oneShot.until > 0 || hold) { this.mixer.update(v.simDt); return; }
-      this.oneShot = null; this.cur = null;
+    // radość po golu (stojąc)
+    if (v.celebrating(a) && s < 0.6 && this.celebGoal !== v.goalT && !this.os) { this.celebGoal = v.goalT; this.shot('celebrate', { fade: 0.3 }); }
+    // ---- kierunek ciała ----
+    const b = sim.ball;
+    const own = b.owner === a;
+    const mvA = Math.atan2(this.vy, this.vx), ballA = Math.atan2(b.y - a.y, b.x - a.x);
+    const dBall = Math.hypot(b.x - a.x, b.y - a.y);
+    // powolny ruch od akcji: twarzą do piłki (cofanie się, krok boczny), jak obrońca albo bramkarz
+    // (tyłem: piłka za plecami ruchu; bokiem: tylko blisko akcji, dalej zwykły trucht)
+    const lim = this.isGk ? 4.4 : this.mine ? 2.4 : 3.1;
+    const off = Math.abs(wrapA(mvA - ballA));
+    const near = this.isGk || dBall < 22;
+    if (own || still || a.kickT > 0) this.faceBall = false;
+    else if (this.faceBall) { if (s > lim + 0.5 || off < 0.8 || dBall > 50 || (!near && off < 1.9)) this.faceBall = false; }
+    else if (s > 0.25 && s < lim && dBall < 45 && (off > 2.0 || (near && off > 1.4))) this.faceBall = true;
+    let faceA;
+    if (this.faceBall && !still) faceA = ballA;
+    else if (s < 0.5 || still) faceA = a.face || 0;
+    else if (this.faceBall) faceA = ballA;
+    else faceA = mvA;
+    const want = yawOf(faceA);
+    const dy = wrapA(want - this.yaw);
+    // obrót: szybki w miejscu, łagodniejszy w pełnym biegu (ostre zwroty i tak hamują w silniku)
+    const maxRate = (s < 1.2 ? 11 : s < 4 ? 8 : 6) * (Math.abs(dy) > 1.6 ? 1.4 : 1);
+    const stepY = clamp(dy * (1 - Math.exp(-adt * 12)), -maxRate * adt, maxRate * adt);
+    this.yaw = wrapA(this.yaw + stepY);
+    this.yawRate = ease(this.yawRate, adt > 0 ? stepY / adt : 0, adt, 0.1);
+    // ---- ruchy jednorazowe: wejście, utrzymanie, wyjście ----
+    const o = this.os;
+    if (o) {
+      const rem = (o.dur - o.act.time) / Math.max(0.05, Math.abs(o.act.timeScale) || 1);
+      const hold = HOLD[o.name] && st === HOLD[o.name];
+      // po kopnięciu w biegu: szybki powrót do biegu (bez sunięcia w pozie strzału)
+      const early = (o.kick && o.ev != null && o.act.time > o.ev + 0.18 && s > 1.6) || (o.name === 'celebrate' && s > 1.4) || (o.name === 'getup' && s > 2.5 && o.act.time > 1.6);
+      if (!o.out && !hold && (rem <= 0.22 || early)) o.out = true;
+      o.w = o.out ? o.w - adt / 0.22 : Math.min(1, o.w + adt / o.fadeIn);
+      if (o.out && o.w <= 0) { o.act.stop(); this.os = null; }
     }
-    // chód, trucht, bieg, prowadzenie piłki, postawa bramkarza
-    const sp = Math.hypot(a.vx, a.vy);
-    const own = sim.ball.owner === a;
-    let name, clipSpeed = 1;
-    if (a.frozenT > 0) name = 'idle';
-    else if (this.isGk && own && a.holdT > 0) name = 'gk_hold';
-    else if (sp < 0.45) name = this.isGk && v.gkAlert(a) ? 'gk_ready' : (v.celebrating(a) ? 'celebrate' : 'idle');
-    else if (own && sp < 6.2 && sp > 1.2) name = 'dribble';
-    else if (sp < 2.3) name = 'walk';
-    else if (sp < 5.0) name = 'jog';
-    else name = 'run';
-    const meta = v.clipMeta[name] || {};
-    if (meta.speed > 0.2) clipSpeed = meta.speed;
-    // cofanie się (twarzą do akcji): odtwarzanie wstecz
-    const fx = Math.cos(a.face || 0), fy = Math.sin(a.face || 0);
-    const back = sp > 0.6 && (a.vx * fx + a.vy * fy) < -0.35 * sp;
-    const scale = meta.speed > 0.2 ? clamp(sp / clipSpeed, 0.65, 1.8) * (back ? -1 : 1) : 1;
-    if (this.curName !== name || !this.cur) this.play(name, 0.25, { scale });
-    else this.cur.setEffectiveTimeScale(scale);
-    this.mixer.update(v.simDt);
-    // poziom szczegółów
-    const d = camPos ? Math.hypot(camPos.x - x, camPos.z - z) : 30;
-    const lod = this.lodLevel === 0 ? (d > LOD_FAR + 3 ? 1 : 0) : (d < LOD_FAR ? 0 : 1);
-    if (!this.forceLod0) this.setLod(lod);
+    if (this.osOld) { this.osOld.w -= adt / 0.12; if (this.osOld.w <= 0) { this.osOld.act.stop(); this.osOld = null; } }
+    const osW = this.os ? clamp(this.os.w, 0, 1) : 0;
+    const oldW = this.osOld ? Math.min(this.osOld.w, 1 - osW) : 0;
+    const locoK = Math.max(0, 1 - osW - oldW);
+    // ---- chód i bieg: wagi docelowe ----
+    const pose = this.isGk && own && a.holdT > 0 ? 'gk_hold' : this.isGk && v.gkAlert(a) ? 'gk_ready' : 'idle';
+    const T = {};
+    for (const k in this.loco) T[k] = 0;
+    const m = sstep((s - 0.15) / 0.75);
+    T[this.loco[pose] ? pose : 'idle'] = 1 - m;
+    let stride = this.ladder.length ? this.ladder[0].stride : 1.5;
+    if (m > 0) {
+      // kierunek ruchu względem tułowia: przód, tył, prawo, lewo
+      const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw); // przód modelu w świecie 3D
+      const wx = this.vx, wz = -this.vy;
+      // prawo modelu w świecie: (-cos, sin); kąt 0 = do przodu, +π/2 = w prawo
+      const th = Math.atan2(wx * -fz + wz * fx, wx * fx + wz * fz);
+      const c = Math.cos(th), sn = Math.sin(th);
+      let wf = c > 0 ? c * c : 0, wb = c < 0 ? c * c : 0, wr = sn > 0 ? sn * sn : 0, wl = sn < 0 ? sn * sn : 0;
+      // w szybkim biegu zawsze krok do przodu (tył i bok tylko w wolnym ruchu)
+      const allow = clamp((4.4 - s) / 1.4, 0, 1);
+      wf += (wb + wr + wl) * (1 - allow); wb *= allow; wr *= allow; wl *= allow;
+      if (!this.loco.walk_back) { wf += wb; wb = 0; }
+      if (!this.loco.shuffle_r) { wf += wr + wl; wr = wl = 0; }
+      const F = this.ladderAt(s, own);
+      for (const [n, w] of Object.entries(F.w)) T[n] += m * wf * w;
+      if (wb) T.walk_back += m * wb;
+      if (wr) T.shuffle_r += m * wr;
+      if (wl) T.shuffle_l += m * wl;
+      stride = wf * F.stride + wb * (this.loco.walk_back ? this.loco.walk_back.stride : F.stride) + (wr + wl) * (this.loco.shuffle_r ? this.loco.shuffle_r.stride : F.stride);
+    }
+    // faza kroku: przesunięcie / długość kroku (stopy stoją na ziemi), z minimalnym tempem przy ruszaniu
+    if (m > 0) this.phase = (this.phase + Math.max(s / Math.max(0.3, stride), 0.5 * m) * adt) % 1;
+    // płynne wagi (bez przeskoków), suma 1
+    let sum = 0;
+    for (const k in this.loco) { const l = this.loco[k]; l.w = ease(l.w, T[k], adt, 0.11); sum += l.w; }
+    for (const k in this.loco) {
+      const l = this.loco[k];
+      const w = sum > 0 ? (l.w / sum) * locoK : 0;
+      if (l.sync) l.act.time = this.phase * l.dur;
+      l.act.setEffectiveWeight(w);
+    }
+    if (this.os) this.os.act.setEffectiveWeight(osW);
+    if (this.osOld) this.osOld.act.setEffectiveWeight(oldW);
+    this.mixer.update(adt);
+    // przechył w zakręcie (siła odśrodkowa) i lekko do przodu przy przyspieszaniu
+    const rollT = clamp(-Math.atan((s * this.yawRate) / 9.81) * 0.75, -0.22, 0.22) * locoK;
+    const leanT = clamp(this.acc * 0.018, -0.07, 0.09) * locoK;
+    this.roll = ease(this.roll, rollT, adt, 0.12); this.leanF = ease(this.leanF, leanT, adt, 0.2);
+    this.root.position.set(x, 0, z);
+    this.root.rotation.set(this.leanF, this.yaw, this.roll);
+    // poziom szczegółów: według wielkości postaci na ekranie
+    if (!this.forceLod0) this.setLod(v.lodFor(x, z, this.lodLevel));
+    void camPos;
   }
 }
 
@@ -359,9 +465,9 @@ export class Match3D {
     this.cv = canvas; this.sim = sim; this.cb = cb;
     this.rate = 2; this.slowF = 1; this.slowUntil = 0;
     this.running = false; this.raf = 0; this.last = 0; this.frames = 0;
-    this.mode = cb.mode || 'fp';
+    this.mode = cb.mode === 'near' ? 'near' : 'tv';
     this.quality = cb.quality ?? 1;
-    this.yaw = 0; this.pitch = -0.2; this.lookT = -99;
+    this.pxPerM = 600;
     this.ready = false; this.failed = null;
     this.kits = matchKits(sim.sides[0].nid, sim.sides[1].nid);
     if (!sim.teams[0].kit) { sim.teams[0].kit = this.kits[0]; sim.teams[1].kit = this.kits[1]; }
@@ -412,11 +518,11 @@ export class Match3D {
       this.ensureViews();
       this.buildOfficials();
       this.buildBall();
+      this.buildMarker();
       this.radar = this.cb.radar || null;
       this.hookEvents();
       this.resize();
       if (typeof ResizeObserver !== 'undefined') { this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(this.cv); }
-      this.yaw = this.attackYaw();
       this.ready = true;
       onProgress(1);
       return true;
@@ -439,17 +545,81 @@ export class Match3D {
         let vi = this.assign.get(a);
         if (vi == null || !this.templates[vi]) vi = mine && this.cb.myVariant != null && this.templates[this.cb.myVariant] ? this.cb.myVariant : loaded[hashPid(`${ti}:${a.pid}`) % loaded.length];
         const pv = new PlayerView(this, a, ti, vi, mine ? (this.cb.myLook || {}) : {});
-        if (mine) { pv.mine = true; pv.forceLod0 = true; }
+        if (mine) pv.mine = true;
         this.views.push(pv);
       }
     });
   }
 
-  /** Kąt kamery patrzącej w stronę bramki rywala. */
-  attackYaw() {
+  /** Strona trybuny z kamerą: drużyna gracza zawsze atakuje w prawo ekranu (jak w widoku 2D). */
+  camSide() {
     const s = this.sim.userSide ?? 0;
-    const gy = this.sim.goalY(s); // y bramki rywala na boisku
-    return gy > 52 ? Math.PI : 0; // kamera three patrzy w -z dla yaw=0
+    return this.sim.goalY(s) > 52 ? 1 : -1;
+  }
+
+  /** Poziom szczegółów według wysokości postaci na ekranie (piksele urządzenia), z histerezą. */
+  lodFor(x, z, cur) {
+    const c = this.camera.position;
+    const r = Math.max(1, Math.hypot(c.x - x, c.y - 1, c.z - z));
+    const px = (1.8 * this.pxPerM) / r;
+    return cur === 0 ? (px < 105 ? 1 : 0) : (px > 125 ? 0 : 1);
+  }
+
+  /** Piłka zostaje przy stopie, aż noga dojdzie do niej w animacji kopnięcia, potem dogania tor lotu. */
+  kickLag() { this.ballLag = { t: 0, hold: SYNC_LEAD }; }
+
+  /** Znacznik sterowanego zawodnika: krąg na murawie, strzałka kierunku, trójkąt i nazwisko nad głową. */
+  buildMarker() {
+    const col = 0xffe14d;
+    const g = new THREE.Group();
+    const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, depthWrite: false });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.52, 0.68, 48), mat);
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.016; ring.renderOrder = 2; g.add(ring);
+    const sh = new THREE.Shape(); sh.moveTo(0, 1.05); sh.lineTo(-0.24, 0.76); sh.lineTo(0.24, 0.76); sh.closePath();
+    const arrow = new THREE.Mesh(new THREE.ShapeGeometry(sh), mat); arrow.rotation.x = -Math.PI / 2; arrow.position.y = 0.017; arrow.renderOrder = 2;
+    const arrowG = new THREE.Group(); arrowG.add(arrow); g.add(arrowG);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.38, 3), new THREE.MeshBasicMaterial({ color: col, depthTest: false }));
+    cone.rotation.x = Math.PI; cone.renderOrder = 5; g.add(cone);
+    const me = this.sim.teams[this.sim.userSide ?? 0].players.find((a) => a.pid === this.sim.ctrlPid);
+    const nm = String((me && (me.ln || (me.p && me.p.ln))) || '').toUpperCase();
+    let label = null;
+    if (nm) {
+      const tex = canvasTex(256, 64, (x, w, h) => {
+        x.clearRect(0, 0, w, h);
+        x.font = 'bold 40px Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.lineWidth = 7; x.strokeStyle = 'rgba(0,0,0,0.75)'; x.strokeText(nm, w / 2, h / 2 + 2);
+        x.fillStyle = '#ffe14d'; x.fillText(nm, w / 2, h / 2 + 2);
+      });
+      label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+      label.renderOrder = 6; g.add(label);
+    }
+    g.visible = false;
+    this.scene.add(g);
+    this.marker = { g, arrowG, cone, label };
+  }
+
+  updateMarker() {
+    const M = this.marker, s = this.sim;
+    if (!M) return;
+    const me = s.ctrl && !['gone', 'off'].includes(s.ctrl.state) ? s.ctrl : null;
+    M.g.visible = !!me;
+    if (!me) return;
+    const [x, z] = W3(me.x, me.y);
+    M.g.position.set(x, 0, z);
+    // wielkość trójkąta i napisu stała na ekranie
+    const c = this.camera.position;
+    const r = Math.max(1, Math.hypot(c.x - x, c.y - 2.4, c.z - z));
+    const k = r / this.pxPerM; // metry na piksel urządzenia
+    const ch = Math.max(0.38, 15 * k);
+    M.cone.scale.setScalar(ch / 0.38);
+    M.cone.position.y = 2.15 + ch * 0.6;
+    if (M.label) { const lh = Math.max(0.3, 17 * k); M.label.scale.set(lh * 4, lh, 1); M.label.position.y = 2.15 + ch * 1.25 + lh * 0.55; }
+    // strzałka: kierunek drążka albo biegu
+    let dx = 0, dy = 0;
+    const jx = s.input ? s.input.jx || 0 : 0, jy = s.input ? s.input.jy || 0 : 0;
+    if (Math.hypot(jx, jy) > 0.2) { dx = jx; dy = jy; } else if (Math.hypot(me.vx, me.vy) > 0.6) { dx = me.vx; dy = me.vy; }
+    M.arrowG.visible = dx !== 0 || dy !== 0;
+    if (M.arrowG.visible) { const wx = dx, wz = -dy; M.arrowG.rotation.y = Math.atan2(-wx, -wz); }
   }
 
   clipsFor(vi) {
@@ -618,6 +788,7 @@ export class Match3D {
     const standM = new THREE.MeshStandardMaterial({ color: 0x3a4250, roughness: 0.9 });
     const stand = (len, cx, cz, ry) => {
       const G = new THREE.Group(); G.position.set(cx, 0, cz); G.rotation.y = ry; S.add(G);
+      this.stands.push(G);
       const rows = 6;
       for (let i = 0; i < rows; i++) {
         const st = new THREE.Mesh(new THREE.BoxGeometry(len, 2.2, 4), standM); st.position.set(0, 1.1 + i * 2.2, -i * 4); G.add(st);
@@ -625,6 +796,8 @@ export class Match3D {
       }
       const roof = new THREE.Mesh(new THREE.BoxGeometry(len, 0.4, 18), new THREE.MeshStandardMaterial({ color: 0xd0d6de, roughness: 0.5 })); roof.position.set(0, rows * 2.2 + 9, -12); G.add(roof);
     };
+    this.stands = [];
+    // trybuny boczne: [0] po stronie -x, [1] po stronie +x (ta z kamerą jest ukrywana, kamera stoi na niej)
     stand(PL + 30, -(PW / 2 + 12), 0, Math.PI / 2); stand(PL + 30, PW / 2 + 12, 0, -Math.PI / 2);
     stand(PW + 30, 0, -(PL / 2 + 11), 0); stand(PW + 30, 0, PL / 2 + 11, Math.PI);
     // maszty oświetlenia
@@ -670,9 +843,9 @@ export class Match3D {
     const viewOf = (a) => this.views.find((v) => v.a === a);
     sim.onEvent = (t, d) => {
       try {
-        if (t === 'pass' || t === 'cross') { const v = viewOf(d.a); if (v) v.shot(t === 'cross' ? 'shot' : 'pass', { sync: true }); }
-        else if (t === 'shot') { const v = viewOf(d.a); if (v) v.shot(d.kind === 'header' ? 'header' : 'shot', { sync: true, time: d.kind === 'header' ? 0.3 : undefined }); }
-        else if (t === 'clear') { const v = viewOf(d.a); if (v) v.shot(d.header ? 'header' : 'shot', { sync: true }); }
+        if (t === 'pass' || t === 'cross') { const v = viewOf(d.a); if (v) { v.shot(t === 'cross' ? 'shot' : 'pass', { sync: true }); this.kickLag(); } }
+        else if (t === 'shot') { const v = viewOf(d.a); if (v) { if (d.kind === 'header') v.shot('header', { time: 0.3 }); else { v.shot('shot', { sync: true }); this.kickLag(); } } }
+        else if (t === 'clear') { const v = viewOf(d.a); if (v) { if (d.header) v.shot('header', { time: 0.3 }); else { v.shot('shot', { sync: true }); this.kickLag(); } } }
         else if (t === 'headPass') { const v = viewOf(d.a); if (v) v.shot('header', { time: 0.3 }); }
         else if (t === 'save' && d.how === 'catch') { const v = viewOf(d.G); if (v && d.G.state !== 'dive') v.shot('gk_catch_high', { time: 0.05 }); }
         else if (t === 'claim' || t === 'punch') { const v = viewOf(d.G); if (v) v.shot('gk_catch_high', { time: 0.05 }); }
@@ -758,9 +931,9 @@ export class Match3D {
     }
     this.updateBall(dt);
     this.updateCamera(dt);
-    if (this.sun && this.quality >= 2) {
-      const t = this.mode === 'fp' && s.ctrl ? s.ctrl : s.ball;
-      const [x, z] = W3(t.x, t.y);
+    this.updateMarker();
+    if (this.sun && this.quality >= 2 && this.tv) {
+      const x = this.tv.x, z = this.tv.z;
       this.sun.position.set(x - 40, 80, z + 30); this.sun.target.position.set(x, 0, z);
     }
     this.renderer.render(this.scene, cam);
@@ -769,55 +942,48 @@ export class Match3D {
 
   updateBall(dt) {
     const b = this.sim.ball;
-    const [x, z] = W3(b.x, b.y);
+    // opóźnienie toru tuż po kopnięciu (piłka przy stopie do chwili kontaktu w animacji)
+    let lag = 0;
+    if (this.ballLag) {
+      const L = this.ballLag;
+      L.t += this.simDt;
+      lag = L.t < L.hold ? L.t : L.hold * Math.max(0, 1 - (L.t - L.hold) / 0.3);
+      if (L.t > L.hold + 0.3 || b.owner) { this.ballLag = null; lag = 0; }
+    }
+    const [x, z] = W3(b.x - (b.vx || 0) * lag, b.y - (b.vy || 0) * lag);
+    const bz = Math.max(0, (b.z || 0) - (b.vz || 0) * lag);
     const m = this.ballM;
     const px = m.position.x, pz = m.position.z;
-    m.position.set(x, 0.11 + Math.max(0, b.z || 0), z);
+    m.position.set(x, 0.11 + bz, z);
     const dx = x - px, dz = z - pz, d = Math.hypot(dx, dz);
     if (d > 1e-4 && d < 5) {
       const axis = new THREE.Vector3(dz, 0, -dx).normalize();
       m.rotateOnWorldAxis(axis, d / 0.11);
     }
-    this.ballShadow.position.set(x + (b.z || 0) * 0.3, 0.011, z - (b.z || 0) * 0.2);
-    const s = 1 / (1 + (b.z || 0) * 0.25);
+    this.ballShadow.position.set(x + bz * 0.3, 0.011, z - bz * 0.2);
+    const s = 1 / (1 + bz * 0.25);
     this.ballShadow.scale.setScalar(s);
     void dt;
   }
 
   // -------------------------------------------------------------------------------------------
-  // kamera: z oczu sterowanego zawodnika albo telewizyjna
+  // kamera telewizyjna: wysoko na trybunie bocznej, jedzie wzdłuż boiska za akcją i dobiera zbliżenie
   // -------------------------------------------------------------------------------------------
-  look(dx, dy) {
-    this.yaw -= dx * 0.0055;
-    this.pitch = clamp(this.pitch - dy * 0.004, -0.92, 0.35);
-    this.lookT = this.sim.t;
-  }
-
-  /** Obrót kamery w stronę piłki (podwójne dotknięcie). */
-  faceBall() { this.turnTo = 'ball'; }
-
   /** Drążek (prawo, góra na ekranie) → kierunek na boisku względem kamery. */
   stickToWorld(ux, uy) {
-    // kierunek „do przodu” kamery w świecie 3D: (-sin yaw, -cos yaw) w (x, z)
-    const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
-    const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
-    const wx = rx * ux + fx * uy, wz = rz * ux + fz * uy;
+    const d = new THREE.Vector3();
+    this.camera.getWorldDirection(d);
+    d.y = 0;
+    if (d.lengthSq() < 1e-6) d.set(this.camSide() > 0 ? -1 : 1, 0, 0);
+    d.normalize();
+    const rx = -d.z, rz = d.x; // prawo ekranu na murawie
+    const wx = rx * ux + d.x * uy, wz = rz * ux + d.z * uy;
     // świat 3D → boisko: x = wx, y = -wz
     return { x: wx, y: -wz };
   }
 
   updateCamera(dt) {
     const s = this.sim, cam = this.camera;
-    const me = s.ctrl && s.ctrl.state !== 'gone' ? s.ctrl : null;
-    const meView = me && this.views.find((v) => v.a === me);
-    const fp = this.mode === 'fp' && meView;
-    if (this.turnTo === 'ball' && me) {
-      const [bx, bz] = W3(s.ball.x, s.ball.y), [mx, mz] = W3(me.x, me.y);
-      const want = Math.atan2(-(bx - mx), -(bz - mz));
-      const d = wrapA(want - this.yaw);
-      this.yaw += d * Math.min(1, dt * 7);
-      if (Math.abs(d) < 0.03) this.turnTo = null;
-    }
     if (this.debugCam) {
       // kamera testowa: śledzi zawodnika najbliżej piłki (sprawdzanie animacji)
       const b = s.ball;
@@ -826,46 +992,57 @@ export class Match3D {
       if (best) {
         const p = best.root.position, dc = this.debugCam;
         cam.position.set(p.x + Math.sin(dc.a) * dc.d, dc.h, p.z + Math.cos(dc.a) * dc.d);
-        cam.fov = 40; cam.updateProjectionMatrix();
-        cam.lookAt(p.x, 1.0, p.z);
-        if (meView) meView.setFirstPerson(false);
+        cam.fov = dc.fov || 40; cam.updateProjectionMatrix();
+        cam.lookAt(p.x, dc.ty ?? 1.0, p.z);
+        this.pxPerM = this.renderer.domElement.height / (2 * Math.tan((cam.fov * Math.PI) / 360));
         return;
       }
     }
-    if (fp) {
-      // pozycja oczu z głowy modelu (po animacji), wygładzona, bez kiwania kamerą
-      meView.root.updateMatrixWorld(true);
-      const head = meView.head;
-      // oczy: przesunięcie od stawu głowy w jej układzie (bez skali, głowa własnej postaci jest ukryta)
-      const hp0 = new THREE.Vector3(), hq = new THREE.Quaternion();
-      head.getWorldPosition(hp0); head.getWorldQuaternion(hq);
-      const eye = new THREE.Vector3(0, 0.1, 0.12).applyQuaternion(hq).add(hp0);
-      const hp = new THREE.Vector3(); meView.hips.getWorldPosition(hp);
-      const target = new THREE.Vector3(lerp(hp.x, eye.x, 0.5), eye.y, lerp(hp.z, eye.z, 0.5));
-      if (!this.camInit) { cam.position.copy(target); this.camInit = true; }
-      cam.position.lerp(target, 1 - Math.exp(-dt * 18));
-      cam.rotation.order = 'YXZ';
-      cam.rotation.set(this.pitch, this.yaw, 0);
-      cam.fov = 74; cam.updateProjectionMatrix();
-      // własne ciało: bez głowy (kamera w jej miejscu), ukryte przy patrzeniu za siebie
-      meView.setFirstPerson(true);
-      const bodyYaw = meView.yaw + Math.PI; // model patrzy w +z, kamera w -z
-      const diff = Math.abs(wrapA(this.yaw - bodyYaw));
-      meView.root.visible = diff < 1.75;
-      for (const o of meView.faceParts) o.visible = false;
-      if (meView.hair) meView.hair.visible = false;
-    } else {
-      if (meView) { meView.setFirstPerson(false); meView.root.visible = true; if (meView.hair && !(this.cb.myLook || {}).bald) meView.hair.visible = true; for (const o of meView.faceParts) o.visible = true; }
-      // kamera telewizyjna z trybuny bocznej, za piłką
-      const b = s.ball;
-      const [bx, bz] = W3(b.x, b.y);
-      const target = new THREE.Vector3(clamp(bx, -30, 30) - 46, 24, bz * 0.85 + 0);
-      if (!this.tvInit) { cam.position.copy(target); this.tvInit = true; this.tvLook = new THREE.Vector3(bx, 0, bz); }
-      cam.position.lerp(target, 1 - Math.exp(-dt * 2.5));
-      this.tvLook.lerp(new THREE.Vector3(bx, 0.5, bz), 1 - Math.exp(-dt * 4));
-      cam.fov = 32; cam.updateProjectionMatrix();
-      cam.lookAt(this.tvLook);
+    const near = this.mode === 'near';
+    const b = s.ball;
+    const me = s.ctrl && !['gone', 'off'].includes(s.ctrl.state) ? s.ctrl : null;
+    let [tx, tz] = W3(b.x + (b.vx || 0) * 0.3, b.y + (b.vy || 0) * 0.3);
+    let W = near ? 24 : 36; // szerokość kadru w metrach
+    const side = this.camSide();
+    const H = near ? 19 : 26, back = near ? 14 : 30;
+    const goal = this.goalT != null && s.t - this.goalT < 4.5 && this.scorer && this.scorer.state !== 'gone';
+    if (me && !goal) {
+      // środek bliżej piłki niż sterowanego zawodnika; obaj w kadrze dzięki zbliżeniu dobieranemu niżej
+      const [mx, mz] = W3(me.x, me.y);
+      tx = lerp(tx, mx, 0.4); tz = lerp(tz, mz, 0.4);
     }
+    // po golu: zbliżenie na strzelca
+    if (goal) { [tx, tz] = W3(this.scorer.x, this.scorer.y); W = near ? 15 : 20; }
+    if (cam.aspect < 1) W *= 0.65; // ekran pionowy: węższy kadr, większe postacie
+    if (!this.tv) this.tv = { x: tx, z: tz, w: W, zoom: 1 };
+    // kadrowanie: piłka i sterowany zawodnik (z głową i znacznikiem) mieszczą się na ekranie z marginesem
+    let need = 0;
+    if (!goal && this.ready) {
+      const pts = [[b.x, 0.2 + Math.max(0, b.z || 0), b.y]];
+      if (me) pts.push([me.x, 0, me.y], [me.x, 2.6, me.y]);
+      const v = this._pv || (this._pv = new THREE.Vector3());
+      for (const [px, py, pz] of pts) {
+        const [wx, wz] = W3(px, pz);
+        v.set(wx, py, wz).project(cam);
+        need = Math.max(need, Math.abs(v.x) / 0.84, Math.abs(v.y) / 0.74);
+      }
+    }
+    const zT = need > 0 ? clamp(this.tv.zoom * need, 1, near ? 2.6 : 2.1) : 1;
+    this.tv.zoom = ease(this.tv.zoom, zT, dt, zT > this.tv.zoom ? 0.35 : 1.2);
+    this.tv.x = ease(this.tv.x, tx, dt, 0.55);
+    this.tv.z = ease(this.tv.z, tz, dt, 0.32);
+    this.tv.w = ease(this.tv.w, W * this.tv.zoom, dt, 0.25);
+    // trybuna z kamerą niewidoczna (kamera stoi na niej); przeciwna i za bramkami widoczne
+    if (this.stands) { this.stands[0].visible = side > 0; this.stands[1].visible = side < 0; }
+    // trybuna: stała wysokość i odległość od linii bocznej, ruch wzdłuż boiska (pod kątem przy polach karnych)
+    const cx = side * (PW / 2 + back), cz = this.tv.z * 0.86;
+    cam.position.set(cx, H, cz);
+    cam.lookAt(this.tv.x, 0, this.tv.z);
+    const r = Math.hypot(this.tv.x - cx, H, this.tv.z - cz);
+    const hf = 2 * Math.atan(this.tv.w / 2 / r);
+    cam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hf / 2) / cam.aspect));
+    cam.updateProjectionMatrix();
+    this.pxPerM = this.renderer.domElement.height / (2 * Math.tan((cam.fov * Math.PI) / 360));
   }
 
   drawRadar() {
@@ -892,14 +1069,6 @@ export class Match3D {
     }
     const b = s.ball;
     g.fillStyle = '#fff'; g.beginPath(); g.arc(X(b.y), Y(b.x), 2.6, 0, 7); g.fill();
-    // kierunek patrzenia
-    if (s.ctrl && this.mode === 'fp') {
-      const d = this.stickToWorld(0, 1);
-      const cx = X(s.ctrl.y), cy = Y(s.ctrl.x);
-      const ex = X(s.ctrl.y + d.y * 12) - cx, ey = Y(s.ctrl.x + d.x * 12) - cy;
-      g.strokeStyle = 'rgba(255,225,77,0.9)'; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + ex, cy + ey); g.stroke();
-    }
   }
 
   measure(dt) {
@@ -922,7 +1091,7 @@ export class Match3D {
 
   debugState() {
     const s = this.sim;
-    return { frames: this.frames, fps: Math.round(this.fps || 0), mode: this.mode, yaw: +this.yaw.toFixed(2), clock: s.minLabel(), ready: this.ready, calls: this.renderer ? this.renderer.info.render.calls : 0, tris: this.renderer ? this.renderer.info.render.triangles : 0 };
+    return { frames: this.frames, fps: Math.round(this.fps || 0), mode: this.mode, clock: s.minLabel(), ready: this.ready, calls: this.renderer ? this.renderer.info.render.calls : 0, tris: this.renderer ? this.renderer.info.render.triangles : 0 };
   }
 }
 

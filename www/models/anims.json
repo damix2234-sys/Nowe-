@@ -10,25 +10,57 @@
    "duration": 1.1333,
    "loop": true,
    "src": "35_01",
+   "dir": "fwd",
    "speed": 1.367
   },
   "jog": {
    "duration": 0.7333,
    "loop": true,
-   "src": "35_17",
-   "speed": 3.325
+   "src": "35_22",
+   "dir": "fwd",
+   "speed": 3.747
   },
   "run": {
-   "duration": 0.7,
+   "duration": 0.5667,
    "loop": true,
-   "src": "09_01",
-   "speed": 3.833
+   "src": "127_08",
+   "dir": "fwd",
+   "speed": 5.001
+  },
+  "sprint": {
+   "duration": 0.6667,
+   "loop": true,
+   "src": "141_03",
+   "dir": "fwd",
+   "speed": 6.124
   },
   "dribble": {
    "duration": 0.8667,
    "loop": true,
    "src": "16_35",
+   "dir": "fwd",
    "speed": 2.777
+  },
+  "walk_back": {
+   "duration": 1.0333,
+   "loop": true,
+   "src": "141_31",
+   "dir": "back",
+   "speed": 2.598
+  },
+  "shuffle_r": {
+   "duration": 0.4667,
+   "loop": true,
+   "src": "102_27",
+   "dir": "right",
+   "speed": 3.079
+  },
+  "shuffle_l": {
+   "duration": 0.4667,
+   "loop": true,
+   "src": "102_27 (lustro)",
+   "dir": "left",
+   "speed": 3.079
   },
   "shot": {
    "duration": 0.8667,
@@ -70,7 +102,7 @@
    "event": 0.2
   },
   "gk_ready": {
-   "duration": 1.1,
+   "duration": 1.2,
    "loop": true,
    "src": "ręczna"
   },
