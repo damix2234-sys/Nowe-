@@ -1,99 +1,110 @@
 {
  "clips": {
   "idle": {
-   "duration": 3.3333,
+   "duration": 3.4333,
    "loop": true,
-   "src": "77_02",
-   "speed": 0.006
+   "src": "cmu:77_02",
+   "speed": 0.003
   },
   "walk": {
    "duration": 1.1333,
    "loop": true,
-   "src": "35_01",
+   "src": "cmu:35_01",
    "dir": "fwd",
-   "speed": 1.367
+   "speed": 1.363
   },
   "jog": {
    "duration": 0.7333,
    "loop": true,
-   "src": "35_22",
+   "src": "cmu:35_22",
    "dir": "fwd",
-   "speed": 3.747
+   "speed": 3.767
   },
   "run": {
-   "duration": 0.5667,
+   "duration": 0.6333,
    "loop": true,
-   "src": "127_08",
+   "src": "cmu:102_10",
    "dir": "fwd",
-   "speed": 5.001
+   "speed": 5.343
   },
   "sprint": {
-   "duration": 0.6667,
+   "duration": 0.7167,
    "loop": true,
-   "src": "141_03",
+   "src": "cmu:143_01",
    "dir": "fwd",
-   "speed": 6.124
+   "speed": 7.338
   },
   "dribble": {
-   "duration": 0.8667,
+   "duration": 0.9,
    "loop": true,
-   "src": "16_35",
+   "src": "cmu:16_35",
    "dir": "fwd",
-   "speed": 2.777
+   "speed": 2.77
   },
   "walk_back": {
-   "duration": 1.0333,
+   "duration": 1.0167,
    "loop": true,
-   "src": "141_31",
+   "src": "cmu:141_31",
    "dir": "back",
-   "speed": 2.598
+   "speed": 2.745
   },
   "shuffle_r": {
    "duration": 0.4667,
    "loop": true,
-   "src": "102_27",
+   "src": "cmu:102_27",
    "dir": "right",
-   "speed": 3.079
+   "speed": 3.158
   },
   "shuffle_l": {
    "duration": 0.4667,
    "loop": true,
-   "src": "102_27 (lustro)",
+   "src": "cmu:102_27 (lustro)",
    "dir": "left",
-   "speed": 3.079
+   "speed": 3.158
   },
   "shot": {
    "duration": 0.8667,
    "loop": false,
-   "src": "10_05",
+   "src": "cmu:10_05",
    "event": 0.292
   },
   "pass": {
    "duration": 0.8,
    "loop": false,
-   "src": "10_03",
+   "src": "cmu:10_03",
    "event": 0.3
   },
   "header": {
    "duration": 1.1333,
    "loop": false,
-   "src": "13_39",
+   "src": "cmu:13_39",
    "event": 0.567
   },
   "fall": {
    "duration": 0.9,
    "loop": false,
-   "src": "90_16"
+   "src": "cmu:90_16"
   },
   "getup": {
    "duration": 2.9333,
    "loop": false,
-   "src": "111_06"
+   "src": "cmu:111_06"
   },
   "celebrate": {
    "duration": 3.1667,
    "loop": false,
-   "src": "79_69"
+   "src": "cmu:79_69"
+  },
+  "tackle": {
+   "duration": 0.55,
+   "loop": false,
+   "src": "cmu:144_17",
+   "event": 0.24
+  },
+  "stumble": {
+   "duration": 0.8333,
+   "loop": false,
+   "src": "cmu:104_13"
   },
   "slide": {
    "duration": 0.9667,
@@ -134,17 +145,6 @@
    "loop": false,
    "src": "ręczna",
    "event": 0.62
-  },
-  "tackle": {
-   "duration": 0.7,
-   "loop": false,
-   "src": "ręczna",
-   "event": 0.16
-  },
-  "stumble": {
-   "duration": 0.6,
-   "loop": false,
-   "src": "ręczna"
   }
  },
  "hipsRest": [

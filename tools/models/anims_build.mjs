@@ -1,171 +1,224 @@
-// Budowa animacji piłkarzy: prawdziwe nagrania ruchu CMU przeniesione na szkielet modeli + animacje dopracowane
-// ręcznie (wślizg, parady bramkarza, wyrzut z autu), wszystkie w miejscu (ruch postaci prowadzi silnik meczu).
-// Uruchomienie: CMU_DIR=<katalog z plikami .asf/.amc> node anims_build.mjs  → www/models/anims.glb
+// Budowa animacji piłkarzy: prawdziwe nagrania ruchu przeniesione na szkielet modeli (retarget.mjs) + animacje
+// dopracowane ręcznie (wślizg, parady bramkarza, wyrzut z autu), wszystkie w miejscu (ruch postaci prowadzi silnik).
+//
+// Źródła (wszystkie do użytku z podaniem autorów, szczegóły w README.md):
+//   cmu:NN_MM   CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), ASF/AMC 120 Hz
+//   s100:NAZWA  100STYLE (Mason, Starke, Komura; CC BY 4.0), BVH 60 Hz
+//
+// Uruchomienie: CMU_DIR=<.asf/.amc> S100_DIR=<.bvh> node anims_build.mjs  → www/models/anims.glb
 import fs from 'node:fs';
 import path from 'node:path';
 import { Document, NodeIO } from '@gltf-transform/core';
 import * as A from './anim.mjs';
+import * as RT from './retarget.mjs';
 import { HAND } from './anims_hand.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const CMU = process.env.CMU_DIR;
-const FPS = 30, SRC = 120;
+const S100 = process.env.S100_DIR;
+const FPS = 60;
 const players = JSON.parse(fs.readFileSync(path.join(ROOT, 'www/models/players/players.json'), 'utf8'));
 const ref = players[0];
 const target = { bones: ref.skeleton, order: Object.keys(ref.skeleton) };
+const RELAX = RT.relaxFor(target);
 
 // ---------------------------------------------------------------------------------------------
-// klipy z nagrań: [nazwa, nagranie, początek, koniec (klatki 120 Hz), opcje]
+// klipy z nagrań: [nazwa, źródło, początek, koniec (klatki źródła), opcje]
 //  loop: szukanie cyklu [min, max] klatek w zakresie; speed: tempo odtwarzania; ground: najniższy staw nad ziemią
-//  event: klatka zdarzenia (uderzenie piłki) zapisywana w metadanych
+//  plant: stopa podporowa na ziemi w każdej klatce; phase: cykl od wysuniętej lewej stopy; width: minimalny
+//  odstęp kostki od osi ciała (m, bez krzyżowania nóg); event: klatka uderzenia piłki; facing: 'pelvis' (kierunek
+//  ciała z miednicy, dla ruchu tyłem i bokiem); dir: kierunek ruchu względem ciała; mirror: nazwa klipu lustrzanego
 // ---------------------------------------------------------------------------------------------
-const CLIPS = [
-  ['idle', '77_02', 60, 920, { loop: [300, 560], plant: true }],
-  // chód, trucht, bieg, sprint: cykle od wysuniętej lewej stopy (do płynnego mieszania w grze)
-  ['walk', '35_01', 0, 358, { loop: [110, 160], plant: true, phase: true, dir: 'fwd' }],
-  ['jog', '35_22', 0, 167, { loop: [60, 100], phase: true, dir: 'fwd' }],
-  ['run', '127_08', 20, 139, { loop: [45, 90], phase: true, dir: 'fwd' }],
-  ['sprint', '141_03', 95, 230, { loop: [68, 96], phase: true, dir: 'fwd' }],
-  ['dribble', '16_35', 0, 162, { loop: [60, 110], speed: 0.9, phase: true, dir: 'fwd' }],
-  // ruch tyłem i bokiem (krycie, ustawianie się twarzą do akcji)
-  ['walk_back', '141_31', 75, 280, { loop: [110, 170], plant: true, phase: true, facing: 'pelvis', dir: 'back' }],
-  ['shuffle_r', '102_27', 40, 171, { loop: [40, 90], plant: true, phase: true, facing: 'pelvis', dir: 'right', mirror: 'shuffle_l' }],
-  ['shot', '10_05', 268, 372, { event: 303, plant: true }],
-  ['pass', '10_03', 100, 196, { event: 136, plant: true }],
-  ['header', '13_39', 110, 245, { event: 178 }],
-  ['fall', '90_16', 412, 520, { ground: 0.09 }],
-  ['getup', '111_06', 520, 1330, { speed: 2.3, ground: 0.09 }],
-  ['celebrate', '79_69', 120, 500, { plant: true }],
-];
+const CLIPS = JSON.parse(fs.readFileSync(process.env.CLIPS || path.join(path.dirname(new URL(import.meta.url).pathname), 'clips.json'), 'utf8')).clips;
 
+// ---------------------------------------------------------------------------------------------
+// źródła
+// ---------------------------------------------------------------------------------------------
+const SRC = {};
 const asfCache = {};
-const asfOf = (clip) => { const subj = clip.split('_')[0]; return (asfCache[subj] = asfCache[subj] || A.parseASF(path.join(CMU, `${subj}.asf`))); };
+function getSource(spec) {
+  if (SRC[spec]) return SRC[spec];
+  const [kind, id] = spec.includes(':') ? spec.split(':') : ['cmu', spec];
+  let src, map;
+  if (kind === 'cmu') {
+    const subj = id.split('_')[0];
+    const asf = (asfCache[subj] = asfCache[subj] || A.parseASF(path.join(CMU, `${subj}.asf`)));
+    src = RT.cmuSource(asf, A.parseAMC(path.join(CMU, `${id}.amc`)), 120);
+    map = RT.MAP_CMU;
+  } else if (kind === 's100') {
+    src = RT.bvhSource(path.join(S100, `${id}.bvh`), { scale: 0.01 });
+    map = RT.MAP_100STYLE;
+  } else throw new Error(`nieznane źródło ${spec}`);
+  return (SRC[spec] = { src, rig: RT.makeRig(target, src, map) });
+}
 
-/** Opis pozy do szukania cyklu: stawy względem miednicy, w układzie kierunku biegu. */
-function poseDesc(asf, fr) {
-  const { P } = A.fk(asf, fr);
-  const r = P.root;
+/** Opis pozy do szukania cyklu: stawy względem miednicy, w układzie kierunku miednicy. */
+function poseDesc(fr) {
+  const J = fr.J, r = J.root || fr.root;
+  const across = A.norm([J.hipL[0] - J.hipR[0], 0, J.hipL[2] - J.hipR[2]]);
+  const fwd = A.cross(across, [0, 1, 0]);
   const out = [];
-  for (const k of ['lfoot', 'rfoot', 'ltibia', 'rtibia', 'lwrist', 'rwrist', 'head', 'lradius', 'rradius']) {
-    out.push(P[k][0] - r[0], P[k][1] - r[1], P[k][2] - r[2]);
+  for (const k of ['ankleL', 'ankleR', 'kneeL', 'kneeR', 'toeL', 'toeR', 'head', 'wristL', 'wristR', 'elbowL', 'elbowR']) {
+    const p = J[k];
+    if (!p) continue;
+    const d = [p[0] - r[0], p[1] - r[1], p[2] - r[2]];
+    out.push(A.dot(d, across), d[1], A.dot(d, fwd));
   }
   return out;
 }
 
-function findLoop(asf, frames, a, b, [pmin, pmax]) {
+function findLoop(src, a, b, [pmin, pmax]) {
   const desc = [];
-  for (let i = a; i < b; i++) desc[i] = poseDesc(asf, frames[i]);
+  for (let i = a; i < b; i++) desc[i] = poseDesc(src.frame(i));
   let best = { c: Infinity };
-  for (let s = a + Math.ceil(pmax * 0.2); s + pmin < b; s += 2) {
+  for (let s = a; s < b - pmin; s++) {
     for (let p = pmin; p <= pmax && s + p < b; p++) {
       const d0 = desc[s], d1 = desc[s + p];
       let c = 0;
       for (let k = 0; k < d0.length; k++) c += (d0[k] - d1[k]) ** 2;
+      // krótki cykl preferowany przy podobnym dopasowaniu (jeden krok lewy + prawy)
+      c *= 1 + (p - pmin) / (pmax - pmin + 1) * 0.15;
       if (c < best.c) best = { c, s, p };
     }
   }
   return best;
 }
 
-function yawFor(asf, frames, a, b, loop, keyFrame, facing) {
+function yawFor(src, a, b, loop, keyFrame, facing) {
   if (loop && facing !== 'pelvis') {
-    const p0 = A.fk(asf, frames[a]).P.root, p1 = A.fk(asf, frames[b - 1]).P.root;
+    const p0 = src.frame(a).root, p1 = src.frame(b - 1).root;
     const dx = p1[0] - p0[0], dz = p1[2] - p0[2];
-    if (Math.hypot(dx, dz) > 0.5) return A.ry(-Math.atan2(dx, dz));
+    if (Math.hypot(dx, dz) > 0.4) return A.ry(-Math.atan2(dx, dz));
   }
-  const { P } = A.fk(asf, frames[keyFrame ?? a]);
-  const across = A.norm([P.lhipjoint[0] - P.rhipjoint[0], 0, P.lhipjoint[2] - P.rhipjoint[2]]);
-  const fwd = A.cross(across, [0, 1, 0]);
-  return A.ry(-Math.atan2(fwd[0], fwd[2]));
+  // kierunek miednicy uśredniony w zakresie (przy ruchu bokiem i tyłem)
+  let sx = 0, sz = 0;
+  const from = keyFrame != null ? keyFrame : a, to = keyFrame != null ? keyFrame + 1 : b;
+  const step = Math.max(1, Math.floor((to - from) / 24));
+  for (let i = from; i < to; i += step) {
+    const J = src.frame(i).J;
+    const across = A.norm([J.hipL[0] - J.hipR[0], 0, J.hipL[2] - J.hipR[2]]);
+    const fwd = A.cross(across, [0, 1, 0]);
+    sx += fwd[0]; sz += fwd[2];
+  }
+  return A.ry(-Math.atan2(sx, sz));
 }
 
-function mocapClip([name, subj, a, b, o]) {
-  const asf = asfOf(subj);
-  const frames = A.parseAMC(path.join(CMU, `${subj}.amc`));
-  const Q = A.alignment(asf, target);
+const qOf = (m) => A.quatFromMat(m);
+function slerpW(W0, W1, t) {
+  if (t <= 1e-6) return W0;
+  const W = {};
+  for (const n of target.order) W[n] = A.matFromQuat(A.slerp(qOf(W0[n]), qOf(W1[n]), t));
+  return W;
+}
+const softMax = (d, w, k = 0.012) => w + k * Math.log1p(Math.exp((d - w) / k));
+
+function mocapClip([name, spec, a, b, o]) {
+  const { src, rig } = getSource(spec);
+  const SF = src.fps;
   let s = a, len = b - a;
-  if (o.loop) { const L = findLoop(asf, frames, a, b, o.loop); s = L.s; len = L.p; console.log(`  ${name}: cykl od ${s}, ${len} klatek (${(len / SRC).toFixed(2)} s)`); }
-  const yaw = yawFor(asf, frames, s, s + len, !!o.loop, o.event ?? (o.facing === 'pelvis' ? s + Math.floor(len / 2) : undefined), o.facing);
+  if (o.loop) {
+    const L = findLoop(src, a, b, o.loop);
+    s = L.s; len = L.p;
+    console.log(`  ${name}: cykl od ${s}, ${len} klatek (${(len / SF).toFixed(2)} s)`);
+  }
+  const yaw = yawFor(src, s, s + len, !!o.loop, o.event ?? (o.facing === 'pelvis' ? undefined : undefined), o.facing);
   const speed = o.speed || 1;
-  const dur = len / SRC / speed;
+  const dur = len / SF / speed;
   const n = Math.max(2, Math.round(dur * FPS) + (o.loop ? 0 : 1));
   const at = (f) => {
     const i = Math.floor(f), t = f - i;
-    const A0 = A.retargetFrame(asf, target, Q, frames[Math.max(0, Math.min(frames.length - 1, i))], yaw);
-    const A1 = A.retargetFrame(asf, target, Q, frames[Math.max(0, Math.min(frames.length - 1, i + 1))], yaw);
-    const local = {};
-    for (const k of target.order) local[k] = A.slerp(A0.local[k], A1.local[k], t);
-    const root = A0.root.map((x, j) => x + (A1.root[j] - x) * t);
-    return { local, root };
+    const fr0 = src.frame(i), fr1 = src.frame(i + 1);
+    const W = slerpW(RT.retargetW(rig, src, fr0, yaw), RT.retargetW(rig, src, fr1, yaw), t);
+    const r0 = A.mv(yaw, fr0.root), r1 = A.mv(yaw, fr1.root);
+    return { W, root: r0.map((x, j) => x + (r1[j] - x) * t) };
   };
   const out = [];
   for (let k = 0; k < n; k++) {
-    const tt = (k / FPS) * speed * SRC;
-    const f = s + tt;
-    let fr = at(f);
+    const tt = (k / FPS) * speed * SF;
+    let fr = at(s + tt);
     // płynne domknięcie pętli: końcówka przechodzi w pozę początkową
     if (o.loop) {
-      const B = len * 0.18;
+      const B = len * 0.2;
       if (tt > len - B) {
         const w = (tt - (len - B)) / B;
-        const g = at(f - len);
-        const local = {};
-        for (const kk of target.order) local[kk] = A.slerp(fr.local[kk], g.local[kk], w);
-        fr = { local, root: fr.root.map((x, j) => x + (g.root[j] + (j === 1 ? 0 : 0) - x) * w * (j === 1 ? 1 : 0)) };
+        const ww = w * w * (3 - 2 * w);
+        const g = at(s + tt - len);
+        fr = { W: slerpW(fr.W, g.W, ww), root: [fr.root[0], fr.root[1] + (g.root[1] - fr.root[1]) * ww, fr.root[2]] };
       }
     }
     out.push({ t: k / FPS, ...fr });
   }
-  // biodra: ruch w miejscu (bez przesuwania w poziomie poza kołysaniem), wysokość dopasowana do ziemi
-  const scale = (() => {
-    const sb = asf.bones;
-    const srcLeg = (sb.lfemur.len + sb.ltibia.len) * asf.toM;
-    const tb = target.bones;
-    const d = (x, y) => Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
-    const tgtLeg = d(tb.LeftUpLeg.head, tb.LeftLeg.head) + d(tb.LeftLeg.head, tb.LeftFoot.head);
-    return tgtLeg / srcLeg;
-  })();
+  // biodra: ruch w miejscu (bez przesuwania w poziomie poza kołysaniem), skala do długości nogi modelu
+  const scale = rig.scale;
   const r0 = out[0].root, r1 = out[out.length - 1].root;
   const T = out[out.length - 1].t || 1;
   const hipsRest = target.bones.Hips.head;
+  // dla pętli trend liczony z pełnego cyklu (koniec = początek następnego)
+  const endRoot = o.loop ? at(s + len).root : r1;
+  const Tend = o.loop ? len / SF / speed : T;
   for (const fr of out) {
-    const w = fr.t / T;
-    const hx = (fr.root[0] - (r0[0] + (r1[0] - r0[0]) * w)) * scale;
-    const hz = (fr.root[2] - (r0[2] + (r1[2] - r0[2]) * w)) * scale;
-    fr.hips = [hipsRest[0] + hx * 0.6, fr.root[1] * scale, hipsRest[2] + hz * 0.6];
+    const w = fr.t / Tend;
+    const hx = (fr.root[0] - (r0[0] + (endRoot[0] - r0[0]) * w)) * scale;
+    const hz = (fr.root[2] - (r0[2] + (endRoot[2] - r0[2]) * w)) * scale;
+    fr.hips = [hipsRest[0] + hx * (o.sway ?? 0.6), fr.root[1] * scale, hipsRest[2] + hz * (o.sway ?? 0.6)];
   }
-  // ustawienie na ziemi: najniższy staw w całym klipie na wysokości podeszwy
-  let minY = Infinity;
-  for (const fr of out) {
-    const P = A.targetFK(target, fr.local, fr.hips);
-    for (const [k, p] of Object.entries(P)) if (k.includes('Toe') || k.includes('Foot') || o.ground) minY = Math.min(minY, p[1]);
+  // rozstaw stóp: kostki nie przechodzą za oś ciała (bez krzyżowania nóg w biegu)
+  if (o.width) {
+    for (const fr of out) {
+      for (let pass = 0; pass < 2; pass++) {
+        const P = RT.jointsFromW(target, fr.W, fr.hips);
+        const mid = (P.LeftUpLeg[0] + P.RightUpLeg[0]) / 2;
+        const dl = P.LeftFoot[0] - mid, dr = mid - P.RightFoot[0];
+        const nl = softMax(dl, o.width), nr = softMax(dr, o.width);
+        if (nl - dl > 0.002) RT.legIK(target, fr.W, fr.hips, 'Left', [mid + nl, P.LeftFoot[1], P.LeftFoot[2]]);
+        if (nr - dr > 0.002) RT.legIK(target, fr.W, fr.hips, 'Right', [mid - nr, P.RightFoot[1], P.RightFoot[2]]);
+      }
+    }
   }
+  // ręce: dłonie nie schodzą się przed brzuchem (praca rąk przód–tył jak u piłkarzy)
+  if (o.armWidth) {
+    for (const fr of out) {
+      const P = RT.jointsFromW(target, fr.W, fr.hips);
+      const mid = P.Spine1[0];
+      const dl = P.LeftHand[0] - mid, dr = mid - P.RightHand[0];
+      const nl = softMax(dl, o.armWidth, 0.02), nr = softMax(dr, o.armWidth, 0.02);
+      if (nl - dl > 0.003) RT.armIK(target, fr.W, fr.hips, 'Left', [mid + nl, P.LeftHand[1], P.LeftHand[2]]);
+      if (nr - dr > 0.003) RT.armIK(target, fr.W, fr.hips, 'Right', [mid - nr, P.RightHand[1], P.RightHand[2]]);
+    }
+  }
+  // ustawienie na ziemi: najniższy punkt stopy w całym klipie (albo w każdej klatce) na wysokości podeszwy
+  const footMin = (fr) => {
+    const P = RT.jointsFromW(target, fr.W, fr.hips);
+    let m = Infinity;
+    for (const k of ['LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase', 'LeftToeBase_end', 'RightToeBase_end']) m = Math.min(m, P[k][1]);
+    if (o.ground) for (const p of Object.values(P)) m = Math.min(m, p[1]);
+    return m;
+  };
   const want = o.ground ?? 0.045;
   if (o.plant) {
-    // ruchy bez fazy lotu: najniższa stopa w każdej klatce na ziemi (wygładzone w czasie)
-    const off = out.map((fr) => {
-      const P = A.targetFK(target, fr.local, fr.hips);
-      let m = Infinity;
-      for (const [k, p] of Object.entries(P)) if (k.includes('Toe') || k.includes('Foot')) m = Math.min(m, p[1]);
-      return want - m;
-    });
-    const sm = off.map((_, i) => { let s2 = 0, n = 0; for (let j = i - 2; j <= i + 2; j++) { const jj = o.loop ? (j + off.length) % off.length : Math.max(0, Math.min(off.length - 1, j)); s2 += off[jj]; n++; } return s2 / n; });
+    const off = out.map((fr) => want - footMin(fr));
+    const sm = off.map((_, i) => { let s2 = 0, c = 0; for (let j = i - 4; j <= i + 4; j++) { const jj = o.loop ? (j + off.length) % off.length : Math.max(0, Math.min(off.length - 1, j)); s2 += off[jj]; c++; } return s2 / c; });
     out.forEach((fr, i) => { fr.hips[1] += sm[i]; });
-  } else for (const fr of out) fr.hips[1] += want - minY;
+  } else {
+    let m = Infinity;
+    for (const fr of out) m = Math.min(m, footMin(fr));
+    for (const fr of out) fr.hips[1] += want - m;
+  }
   // początek cyklu: lewa stopa najbardziej z przodu (wspólna faza dla mieszania chodu, truchtu i biegu)
   if (o.phase) {
     let best = -Infinity, k0 = 0;
-    out.forEach((fr, i) => { const P = A.targetFK(target, fr.local, fr.hips); const d = P.LeftFoot[2] - P.Hips[2]; if (d > best) { best = d; k0 = i; } });
+    out.forEach((fr, i) => { const P = RT.jointsFromW(target, fr.W, fr.hips); const d = P.LeftFoot[2] - P.Hips[2]; if (d > best) { best = d; k0 = i; } });
     const rot = out.slice(k0).concat(out.slice(0, k0));
     rot.forEach((fr, i) => { fr.t = i / FPS; });
     out.length = 0; out.push(...rot);
   }
-  const meta = { duration: +(out[out.length - 1].t + (o.loop ? 1 / FPS : 0)).toFixed(4), loop: !!o.loop, src: subj };
+  const frames = out.map((fr) => ({ t: fr.t, local: RT.localsFromW(target, fr.W, RELAX), hips: fr.hips }));
+  const meta = { duration: +(out[out.length - 1].t + (o.loop ? 1 / FPS : 0)).toFixed(4), loop: !!o.loop, src: spec };
   if (o.dir) meta.dir = o.dir;
-  // naturalna prędkość biegu klipu (m/s) do dopasowania tempa animacji do ruchu zawodnika
-  if (o.loop) meta.speed = +((Math.hypot(r1[0] - r0[0], r1[2] - r0[2]) / (T || 1)) * scale).toFixed(3);
-  if (o.event != null) meta.event = +(((o.event - s) / SRC) / speed).toFixed(3);
-  return { name, frames: out, meta };
+  // naturalna prędkość ruchu klipu (m/s) do dopasowania tempa animacji do ruchu zawodnika
+  if (o.loop) meta.speed = +((Math.hypot(endRoot[0] - r0[0], endRoot[2] - r0[2]) / (Tend || 1)) * scale).toFixed(3);
+  if (o.event != null) meta.event = +(((o.event - s) / SF) / speed).toFixed(3);
+  return { name, frames, meta };
 }
 
 /** Lustrzane odbicie klipu (lewa ↔ prawa): np. krok boczny w prawo → w lewo. */
@@ -181,10 +234,22 @@ function mirrorClip(c, name) {
   return { name, frames, meta };
 }
 
+/** Ręczne klipy: rozluźnione dłonie jak w nagraniach (palce lekko zgięte). */
+function relaxHand(c) {
+  for (const f of c.frames) {
+    for (const [n, R] of Object.entries(RELAX)) {
+      const L = A.matFromQuat(f.local[n]);
+      f.local[n] = A.quatFromMat(A.mul(R, L));
+    }
+  }
+  return c;
+}
+
 // ---------------------------------------------------------------------------------------------
 // zapis glTF: szkielet referencyjny + animacje (obroty wszystkich kości, położenie bioder)
 // ---------------------------------------------------------------------------------------------
 async function main() {
+  const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
   const doc = new Document();
   const buf = doc.createBuffer();
   const scene = doc.createScene('anims');
@@ -197,12 +262,14 @@ async function main() {
   }
   const clips = [];
   for (const c of CLIPS) {
+    if (only && !only.has(c[0])) continue;
     console.log('nagranie', c[0], c[1]);
     const clip = mocapClip(c);
     clips.push(clip);
     if (c[4].mirror) clips.push(mirrorClip(clip, c[4].mirror));
   }
-  for (const h of HAND) { console.log('ręcznie', h.name); clips.push(h.build(target)); }
+  const have = new Set(clips.map((c) => c.name));
+  for (const h of HAND) { if ((only && !only.has(h.name)) || have.has(h.name)) continue; console.log('ręcznie', h.name); clips.push(relaxHand(h.build(target))); }
   const metas = {};
   for (const c of clips) {
     const anim = doc.createAnimation(c.name);
@@ -225,10 +292,10 @@ async function main() {
     metas[c.name] = c.meta;
   }
   scene.setExtras({ clips: metas, hipsRest: target.bones.Hips.head });
-  const file = path.join(ROOT, 'www/models/anims.glb');
+  const file = process.env.OUT || path.join(ROOT, 'www/models/anims.glb');
   await new NodeIO().write(file, doc);
-  fs.writeFileSync(path.join(ROOT, 'www/models/anims.json'), JSON.stringify({ clips: metas, hipsRest: target.bones.Hips.head }, null, 1));
-  console.log('anims.glb', (fs.statSync(file).size / 1e6).toFixed(2), 'MB', Object.keys(metas).join(', '));
+  if (!process.env.OUT) fs.writeFileSync(path.join(ROOT, 'www/models/anims.json'), JSON.stringify({ clips: metas, hipsRest: target.bones.Hips.head }, null, 1));
+  console.log(path.basename(file), (fs.statSync(file).size / 1e6).toFixed(2), 'MB', Object.keys(metas).join(', '));
 }
 
 main();

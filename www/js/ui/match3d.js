@@ -5,6 +5,7 @@ import * as THREE from '../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../vendor/three/GLTFLoader.js';
 import { clone as skClone } from '../vendor/three/SkeletonUtils.js';
 import { matchKits } from '../data/kits.js';
+import { buildStadium } from './stadium3d.js';
 
 const PW = 68, PL = 105;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -34,19 +35,6 @@ function canvasTex(w, h, draw, opts = {}) {
   return t;
 }
 
-/** Faktura trawy (drobne źdźbła), powtarzana na murawie. */
-function grassTex() {
-  return canvasTex(512, 512, (g, w, h) => {
-    g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
-    let s = 12345;
-    const rnd = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
-    for (let i = 0; i < 26000; i++) {
-      const x = rnd() * w, y = rnd() * h, l = 2 + rnd() * 5, v = 95 + rnd() * 70;
-      g.strokeStyle = `rgb(${v},${v + 8},${v})`; g.lineWidth = 0.8;
-      g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 1.5, y - l); g.stroke();
-    }
-  }, { repeat: [1, 1], aniso: 8, srgb: false });
-}
 
 /** Piłka: klasyczny wzór (12 czarnych pięciokątów na białej skórze), szwy, mapowanie równokątne. */
 function ballTex() {
@@ -73,31 +61,7 @@ function ballTex() {
   });
 }
 
-/** Siatka bramki (przezroczysta). */
-function netTex() {
-  return canvasTex(128, 128, (g, w, h) => {
-    g.clearRect(0, 0, w, h);
-    g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 3;
-    for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo((i * w) / 8, 0); g.lineTo((i * w) / 8, h); g.stroke(); g.beginPath(); g.moveTo(0, (i * h) / 8); g.lineTo(w, (i * h) / 8); g.stroke(); }
-  }, { repeat: [20, 5] });
-}
 
-/** Kibice na trybunach: rzędy kolorowych postaci. */
-function crowdTex(colors) {
-  return canvasTex(512, 256, (g, w, h) => {
-    g.fillStyle = '#1b2230'; g.fillRect(0, 0, w, h);
-    let s = 777;
-    const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-    for (let row = 0; row < 16; row++) {
-      for (let i = 0; i < 64; i++) {
-        const x = i * 8 + (row % 2) * 4 + rnd() * 2, y = row * 16 + 3;
-        const c = rnd() < 0.55 ? colors[Math.floor(rnd() * colors.length)] : ['#c9c9c9', '#3a3a3a', '#7a5a40', '#e8d0b0', '#2b3d6b'][Math.floor(rnd() * 5)];
-        g.fillStyle = c; g.fillRect(x, y + 5, 6, 8);
-        g.fillStyle = ['#e9c9a8', '#c99a72', '#8a5a3a', '#5a3a22'][Math.floor(rnd() * 4)]; g.beginPath(); g.arc(x + 3, y + 3, 2.6, 0, 7); g.fill();
-      }
-    }
-  }, { repeat: [10, 1] });
-}
 
 /** Cień pod zawodnikiem (miękka plama). */
 function blobTex() {
@@ -192,7 +156,7 @@ class PlayerView {
       const base = top.replace('_lod1', '');
       o.frustumCulled = true;
       o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.9);
-      o.castShadow = view.quality >= 2;
+      o.castShadow = view.quality >= 1;
       if (top.endsWith('_lod1')) this.lod1.push(o); else if (base !== 'hair') this.lod0.push(o);
       if (['eyes', 'eyebrows', 'eyelashes'].includes(base)) this.faceParts.push(o);
       if (['gk_shirt', 'gk_gloves', 'gk_decal_back'].includes(base)) this.gkOnly.push(o);
@@ -484,10 +448,11 @@ export class Match3D {
       const R = this.renderer = new THREE.WebGLRenderer({ canvas: this.cv, antialias: this.quality >= 1, powerPreference: 'high-performance' });
       R.outputColorSpace = THREE.SRGBColorSpace;
       R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
-      R.shadowMap.enabled = this.quality >= 2; R.shadowMap.type = THREE.PCFSoftShadowMap;
+      R.shadowMap.enabled = this.quality >= 1; R.shadowMap.type = THREE.PCFSoftShadowMap;
       this.scene = new THREE.Scene();
       this.camera = new THREE.PerspectiveCamera(72, 1, 0.08, 600);
-      this.buildStadium();
+      this.stadium = buildStadium(this.scene, R, { quality: this.quality, kits: [this.sim.teams[0].kit || this.kits[0], this.sim.teams[1].kit || this.kits[1]] });
+      this.sun = this.stadium.sun; this.stands = this.stadium.stands;
       const loader = new GLTFLoader();
       const sim = this.sim;
       // warianty potrzebne w meczu
@@ -513,7 +478,8 @@ export class Match3D {
       this.clipCache = {};
       this.buildKits();
       this.blobGeo = new THREE.PlaneGeometry(1.1, 1.1);
-      this.blobMat = new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, depthWrite: false });
+      // przy prawdziwych cieniach plama pod stopami tylko jako delikatny cień kontaktowy
+      this.blobMat = new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, depthWrite: false, opacity: this.quality >= 1 ? 0.55 : 1 });
       this.views = [];
       this.ensureViews();
       this.buildOfficials();
@@ -698,119 +664,11 @@ export class Match3D {
   }
 
   // -------------------------------------------------------------------------------------------
-  // stadion
+  // piłka (stadion: stadium3d.js)
   // -------------------------------------------------------------------------------------------
-  buildStadium() {
-    const S = this.scene;
-    S.background = new THREE.Color(0x9cc3e8);
-    S.fog = new THREE.Fog(0x9cc3e8, 120, 420);
-    const sky = new THREE.Mesh(new THREE.SphereGeometry(500, 24, 12), new THREE.MeshBasicMaterial({ side: THREE.BackSide, vertexColors: true, fog: false }));
-    {
-      const g = sky.geometry, pos = g.attributes.position, col = [];
-      for (let i = 0; i < pos.count; i++) { const y = pos.getY(i) / 500; const c = new THREE.Color().lerpColors(new THREE.Color(0xdfeaf5), new THREE.Color(0x4f86c6), clamp(y * 1.6, 0, 1)); col.push(c.r, c.g, c.b); }
-      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    }
-    S.add(sky);
-    S.add(new THREE.HemisphereLight(0xe8f2ff, 0x3d5c34, 1.35));
-    const sun = this.sun = new THREE.DirectionalLight(0xfff4e0, 2.3);
-    sun.position.set(-40, 80, 30);
-    if (this.quality >= 2) {
-      sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-      const c = sun.shadow.camera; c.left = -25; c.right = 25; c.top = 25; c.bottom = -25; c.near = 10; c.far = 200;
-      sun.shadow.bias = -0.0004;
-    }
-    S.add(sun); S.add(sun.target);
-    // murawa i boisko
-    const outer = new THREE.Mesh(new THREE.PlaneGeometry(PW + 40, PL + 40), new THREE.MeshStandardMaterial({ color: 0x2c7a38, roughness: 0.95 }));
-    outer.rotation.x = -Math.PI / 2; outer.position.y = -0.01; S.add(outer);
-    // pasy koszenia: osobne pasy w dwóch odcieniach, z drobną fakturą trawy
-    const gt = grassTex();
-    const NS = 14, sl = (PL + 8) / NS;
-    for (let i = 0; i < NS; i++) {
-      const tex = gt.clone(); tex.needsUpdate = true; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set((PW + 8) / 3, sl / 3);
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(PW + 8, sl), new THREE.MeshStandardMaterial({ map: tex, color: i % 2 ? 0x3a9a48 : 0x45a654, roughness: 0.95 }));
-      m.rotation.x = -Math.PI / 2; m.position.set(0, 0, -(PL + 8) / 2 + sl * (i + 0.5)); m.receiveShadow = true; S.add(m);
-    }
-    // linie (płaskie paski, ostre z każdej odległości)
-    const lm = new THREE.MeshBasicMaterial({ color: 0xf4f4f0 });
-    const LW = 0.12;
-    const line = (x1, y1, x2, y2) => {
-      const [ax, az] = W3(x1, y1), [bx, bz] = W3(x2, y2);
-      const len = Math.hypot(bx - ax, bz - az);
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(len + LW, LW), lm);
-      m.rotation.x = -Math.PI / 2; m.rotation.z = -Math.atan2(bz - az, bx - ax);
-      m.position.set((ax + bx) / 2, 0.006, (az + bz) / 2); S.add(m);
-    };
-    const ring = (x, y, r, a0 = 0, a1 = Math.PI * 2) => {
-      const [cx, cz] = W3(x, y);
-      const m = new THREE.Mesh(new THREE.RingGeometry(r - LW / 2, r + LW / 2, 64, 1, a0, a1 - a0), lm);
-      m.rotation.x = -Math.PI / 2; m.position.set(cx, 0.006, cz); S.add(m);
-    };
-    line(0, 0, PW, 0); line(0, PL, PW, PL); line(0, 0, 0, PL); line(PW, 0, PW, PL); line(0, PL / 2, PW, PL / 2);
-    ring(PW / 2, PL / 2, 9.15); ring(PW / 2, PL / 2, 0.2, 0, Math.PI * 2);
-    for (const [y0, d] of [[0, 1], [PL, -1]]) {
-      const bx = (PW - 40.32) / 2, sx = (PW - 18.32) / 2;
-      line(bx, y0, bx, y0 + 16.5 * d); line(PW - bx, y0, PW - bx, y0 + 16.5 * d); line(bx, y0 + 16.5 * d, PW - bx, y0 + 16.5 * d);
-      line(sx, y0, sx, y0 + 5.5 * d); line(PW - sx, y0, PW - sx, y0 + 5.5 * d); line(sx, y0 + 5.5 * d, PW - sx, y0 + 5.5 * d);
-      ring(PW / 2, y0 + 11 * d, 0.2);
-      // łuk pola karnego (część poza polem)
-      const a = Math.acos(5.5 / 9.15);
-      if (d === 1) ring(PW / 2, y0 + 11, 9.15, -Math.PI / 2 - (Math.PI / 2 - a) + Math.PI, -Math.PI / 2 + (Math.PI / 2 - a) + Math.PI);
-      else ring(PW / 2, y0 - 11, 9.15, Math.PI / 2 - (Math.PI / 2 - a) + Math.PI, Math.PI / 2 + (Math.PI / 2 - a) + Math.PI);
-    }
-    for (const [x, y, a0] of [[0, 0, 0], [PW, 0, Math.PI / 2], [PW, PL, Math.PI], [0, PL, -Math.PI / 2]]) ring(x, y, 1, a0, a0 + Math.PI / 2);
-    // bramki
-    const postM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
-    const netM = new THREE.MeshBasicMaterial({ map: netTex(), transparent: true, side: THREE.DoubleSide, depthWrite: false });
-    for (const [y0, d] of [[0, -1], [PL, 1]]) {
-      const [, gz] = W3(PW / 2, y0);
-      const G = new THREE.Group(); G.position.set(0, 0, gz); S.add(G);
-      const post = (x) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.44, 12), postM); m.position.set(x, 1.22, 0); m.castShadow = true; G.add(m); };
-      post(-3.66); post(3.66);
-      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 7.44, 12), postM); bar.rotation.z = Math.PI / 2; bar.position.set(0, 2.44, 0); G.add(bar);
-      const depth = 2.0 * -d; // siatka za linią bramkową (na zewnątrz boiska)
-      const back = new THREE.Mesh(new THREE.PlaneGeometry(7.32, 2.44), netM); back.position.set(0, 1.22, depth * -1); G.add(back);
-      const top = new THREE.Mesh(new THREE.PlaneGeometry(7.32, 2), netM); top.rotation.x = Math.PI / 2; top.position.set(0, 2.44, depth * -0.5); G.add(top);
-      for (const sx of [-3.66, 3.66]) { const sd = new THREE.Mesh(new THREE.PlaneGeometry(2, 2.44), netM); sd.rotation.y = Math.PI / 2; sd.position.set(sx, 1.22, depth * -0.5); G.add(sd); }
-    }
-    // bandy reklamowe
-    const boardTex = canvasTex(1024, 64, (g, w, h) => {
-      const items = [['#0b3d91', '#ffffff', 'SELEKCJONER'], ['#d81e2a', '#ffffff', 'KARIERA'], ['#111111', '#f2d000', 'FUTBOL'], ['#1f9d55', '#ffffff', 'LIGA']];
-      items.forEach(([bg, fg, t], i) => { g.fillStyle = bg; g.fillRect((i * w) / 4, 0, w / 4, h); g.fillStyle = fg; g.font = 'bold 38px Arial'; g.textAlign = 'center'; g.fillText(t, (i + 0.5) * (w / 4), 46); });
-    }, { repeat: [6, 1] });
-    const boardM = new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.6, emissive: 0x222222 });
-    const board = (len, x, z, ry) => { const m = new THREE.Mesh(new THREE.BoxGeometry(len, 0.9, 0.1), boardM); m.position.set(x, 0.45, z); m.rotation.y = ry; S.add(m); };
-    board(PL + 6, -(PW / 2 + 5), 0, Math.PI / 2); board(PL + 6, PW / 2 + 5, 0, -Math.PI / 2);
-    board(PW - 12, 0, -(PL / 2 + 4), 0); board(PW - 12, 0, PL / 2 + 4, Math.PI);
-    // trybuny (schodkowe) z kibicami
-    const kh = (this.sim.teams[0].kit || this.kits[0]).shirt, ka = (this.sim.teams[1].kit || this.kits[1]).shirt;
-    const crowdM = new THREE.MeshStandardMaterial({ map: crowdTex([kh, kh, kh, ka]), roughness: 0.9 });
-    const standM = new THREE.MeshStandardMaterial({ color: 0x3a4250, roughness: 0.9 });
-    const stand = (len, cx, cz, ry) => {
-      const G = new THREE.Group(); G.position.set(cx, 0, cz); G.rotation.y = ry; S.add(G);
-      this.stands.push(G);
-      const rows = 6;
-      for (let i = 0; i < rows; i++) {
-        const st = new THREE.Mesh(new THREE.BoxGeometry(len, 2.2, 4), standM); st.position.set(0, 1.1 + i * 2.2, -i * 4); G.add(st);
-        const face = new THREE.Mesh(new THREE.PlaneGeometry(len, 2.2), crowdM); face.position.set(0, 1.1 + i * 2.2 + 1.1 + 0.01, -i * 4 + 2.01); face.rotation.x = -Math.PI / 2 * 0.62; G.add(face);
-      }
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(len, 0.4, 18), new THREE.MeshStandardMaterial({ color: 0xd0d6de, roughness: 0.5 })); roof.position.set(0, rows * 2.2 + 9, -12); G.add(roof);
-    };
-    this.stands = [];
-    // trybuny boczne: [0] po stronie -x, [1] po stronie +x (ta z kamerą jest ukrywana, kamera stoi na niej)
-    stand(PL + 30, -(PW / 2 + 12), 0, Math.PI / 2); stand(PL + 30, PW / 2 + 12, 0, -Math.PI / 2);
-    stand(PW + 30, 0, -(PL / 2 + 11), 0); stand(PW + 30, 0, PL / 2 + 11, Math.PI);
-    // maszty oświetlenia
-    const towerM = new THREE.MeshStandardMaterial({ color: 0x888e96 }), lampM = new THREE.MeshBasicMaterial({ color: 0xfffbe8 });
-    for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-      const t = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.6, 40, 8), towerM); t.position.set(x * (PW / 2 + 22), 20, z * (PL / 2 + 20)); S.add(t);
-      const l = new THREE.Mesh(new THREE.BoxGeometry(6, 3, 0.5), lampM); l.position.set(x * (PW / 2 + 22), 40, z * (PL / 2 + 20)); l.lookAt(0, 0, 0); S.add(l);
-    }
-  }
-
   buildBall() {
     const m = new THREE.Mesh(new THREE.SphereGeometry(0.11, 32, 20), new THREE.MeshStandardMaterial({ map: ballTex(), roughness: 0.45 }));
-    m.castShadow = this.quality >= 2;
+    m.castShadow = this.quality >= 1;
     this.scene.add(m);
     this.ballM = m;
     const sh = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), this.blobMat);
@@ -932,10 +790,7 @@ export class Match3D {
     this.updateBall(dt);
     this.updateCamera(dt);
     this.updateMarker();
-    if (this.sun && this.quality >= 2 && this.tv) {
-      const x = this.tv.x, z = this.tv.z;
-      this.sun.position.set(x - 40, 80, z + 30); this.sun.target.position.set(x, 0, z);
-    }
+    if (this.stadium) this.stadium.update(dt, this.tv, this.camSide());
     this.renderer.render(this.scene, cam);
     if (this.radar && (this.frames % 3 === 0)) this.drawRadar();
   }
@@ -950,8 +805,16 @@ export class Match3D {
       lag = L.t < L.hold ? L.t : L.hold * Math.max(0, 1 - (L.t - L.hold) / 0.3);
       if (L.t > L.hold + 0.3 || b.owner) { this.ballLag = null; lag = 0; }
     }
-    const [x, z] = W3(b.x - (b.vx || 0) * lag, b.y - (b.vy || 0) * lag);
+    let [x, z] = W3(b.x - (b.vx || 0) * lag, b.y - (b.vy || 0) * lag);
     const bz = Math.max(0, (b.z || 0) - (b.vz || 0) * lag);
+    // piłka w bramce zatrzymuje się na siatce (fala siatki w miejscu uderzenia)
+    if (this.stadium && Math.abs(z) > PL / 2 && Math.abs(x) < 3.7 && bz < 2.44) {
+      const maxD = this.stadium.netDepth(bz), depth = Math.abs(z) - PL / 2;
+      if (depth > maxD) {
+        z = Math.sign(z) * (PL / 2 + maxD);
+        if (!this.netHitAt || this.sim.t - this.netHitAt > 2) { this.netHitAt = this.sim.t; this.stadium.netHit(new THREE.Vector3(x, 0.11 + bz, z)); }
+      }
+    }
     const m = this.ballM;
     const px = m.position.x, pz = m.position.z;
     m.position.set(x, 0.11 + bz, z);
@@ -984,6 +847,14 @@ export class Match3D {
 
   updateCamera(dt) {
     const s = this.sim, cam = this.camera;
+    if (this.fixedCam) {
+      // kamera testowa: stały punkt i cel (podgląd bramek, murawy, trybun)
+      const f = this.fixedCam;
+      cam.position.set(...f.pos); cam.fov = f.fov || 40; cam.updateProjectionMatrix(); cam.lookAt(...f.look);
+      this.pxPerM = this.renderer.domElement.height / (2 * Math.tan((cam.fov * Math.PI) / 360));
+      if (!this.tv) this.tv = { x: f.look[0], z: f.look[2], w: 30, zoom: 1 };
+      return;
+    }
     if (this.debugCam) {
       // kamera testowa: śledzi zawodnika najbliżej piłki (sprawdzanie animacji)
       const b = s.ball;
@@ -1076,6 +947,13 @@ export class Match3D {
     if (this.fpsT < 2) return;
     this.fps = this.fpsN / this.fpsT; this.fpsT = 0; this.fpsN = 0;
     // słabsze urządzenie: mniejsza rozdzielczość renderowania
+    if (this.fps < 26 && this.renderer.shadowMap.enabled && !this.keepShadows) {
+      // słabsze urządzenie: najpierw bez cieni (zostaje plama pod stopami), potem mniejsza rozdzielczość
+      this.renderer.shadowMap.enabled = false;
+      this.scene.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });
+      if (this.blobMat) this.blobMat.opacity = 1;
+      return;
+    }
     if (this.fps < 26 && (this.dprStep || 0) < 2) { this.dprStep = (this.dprStep || 0) + 1; this.resize(); }
   }
 

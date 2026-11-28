@@ -7,7 +7,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { Document, NodeIO } from '@gltf-transform/core';
 import * as M from './mh.mjs';
-import { clip, polyNormals, smooth, adjacency } from './clip.mjs';
+import { clip, polyNormals, smooth, adjacency, drape, hullWrap } from './clip.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const OUT = path.join(ROOT, 'www', 'models', 'players');
@@ -233,8 +233,12 @@ function outfit(V, base, sk, q = { iters: 1, boot: [30, 28] }) {
 
   // warstwy stroju: wygładzenie (bez anatomii) i odsunięcie od skóry
   const P0 = (id) => V.get(id).p, N0 = (id) => V.get(id).n, W0 = (id) => [...V.get(id).w.entries()];
-  const shell = (polys, offset, iters) => {
-    const sm = iters ? smooth(polys, P0, iters, 0.45) : null;
+  const shell = (polys, offset, iters, dr = null) => {
+    // tkanina: wypełnienie wklęsłości ciała (bez anatomii pod materiałem) i wygładzenie bez kurczenia
+    let base0 = P0;
+    if (dr && dr.wrap) { const wm = hullWrap(polys, P0, dr.wrap); base0 = (id) => wm.get(id) || P0(id); }
+    const sm = dr ? drape(polys, base0, N0, { fill: it(dr.fill), taubin: it(dr.taubin ?? 10), mask: dr.mask }) : iters ? smooth(polys, P0, iters, 0.45) : null;
+    if (dr && process.env.DEBUG_DRAPE) { let mx = 0, sum = 0, c = 0, outN = 0; for (const [id, q] of sm) { const p0 = P0(id), n0 = N0(id); const d = [q[0] - p0[0], q[1] - p0[1], q[2] - p0[2]]; const l = Math.hypot(...d); mx = Math.max(mx, l); sum += l; c++; if (d[0] * n0[0] + d[1] * n0[1] + d[2] * n0[2] > 0) outN++; } console.log('drape', polys.length, 'max', mx.toFixed(3), 'avg', (sum / c).toFixed(4), 'na zewnątrz', outN, '/', c); }
     const { bnd } = adjacency(polys);
     const pos = new Map();
     for (const Pg of polys) for (const id of Pg.ids) {
@@ -342,8 +346,20 @@ function outfit(V, base, sk, q = { iters: 1, boot: [30, 28] }) {
     return polys;
   };
   const shortsOff = (vv) => 0.11 + 0.24 * clamp01(C.legT(vv) / 0.56) ** 1.4;
-  const shirtS = shell(shirtP, 0.16, it(10));
-  const gkS = shell(gkP, 0.17, it(10));
+  // koszulka: wypełnienie na tułowiu (nie pod pachami, gdzie pracują ramiona); spodenki: także krocze
+  const armW = (id) => wsum(V.get(id).w, ['LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm']);
+  const shirtMask = (id) => clamp01(1 - armW(id) * 2.5);
+  // wysokość klatki piersiowej (najbardziej wysunięty punkt tułowia) i krocza (najniższy punkt przy osi ciała)
+  let chestY = b.Spine1.head[1], chestZ = -Infinity;
+  for (const Pg of shirtP) for (const id of Pg.ids) { const v = V.get(id); if (v && shirtMask(id) > 0.9 && v.p[1] > b.Hips.head[1] + 2 && v.p[2] > chestZ) { chestZ = v.p[2]; chestY = v.p[1]; } }
+  let crotchY = Infinity;
+  for (const Pg of shortsP) for (const id of Pg.ids) { const v = V.get(id); if (v && Math.abs(v.p[0]) < 0.25 && v.p[1] < crotchY) crotchY = v.p[1]; }
+  const wrapShirt = { mask: shirtMask, dy: 0.15, drop: { from: chestY, front: 0.18, back: 0.3 } };
+  const shirtS = shell(shirtP, 0.16, it(10), { fill: 25, taubin: 12, mask: shirtMask, wrap: wrapShirt });
+  const gkS = shell(gkP, 0.17, it(10), { fill: 25, taubin: 12, mask: shirtMask, wrap: wrapShirt });
+  // spodenki: materiał nad kroczem (zanika kilka centymetrów niżej, nogawki osobno)
+  const shortsMask = (id) => clamp01((V.get(id).p[1] - (crotchY - 0.55)) / 0.55);
+  void shortsMask;
   const shortsS = shell(shortsP, shortsOff, it(8));
   const socksS = shell(socksP, 0.05, it(2));
   const glovesS = shell(glovesP, 0.07, it(3));

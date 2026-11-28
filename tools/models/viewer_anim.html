@@ -20,7 +20,7 @@ const grid = new THREE.GridHelper(20, 40, 0x225522, 0x2a6a33); grid.position.y =
 const cam = new THREE.PerspectiveCamera(35, 0.8, 0.05, 100);
 const out = document.createElement('canvas'); document.body.appendChild(out);
 const L = new GLTFLoader();
-const [pg, ag] = await Promise.all([L.loadAsync(q.get('m') || '../../www/models/players/p0.glb'), L.loadAsync('../../www/models/anims.glb')]);
+const [pg, ag] = await Promise.all([L.loadAsync(q.get('m') || '../../www/models/players/p0.glb'), L.loadAsync(q.get('a') || '../../www/models/anims.glb')]);
 const model = pg.scene; scene.add(model);
 const kit = { kit_shirt: 0x1e5bd8, kit_trim: 0xffffff, kit_shorts: 0xffffff, kit_socks: 0x1e5bd8, kit_boots: 0x111111, gk_shirt: 0x1f9d55, gk_trim: 0x111111, gk_gloves: 0xeeeeee };
 model.traverse((o) => {
@@ -31,7 +31,9 @@ model.traverse((o) => {
   if (o.material.name.includes('decal')) o.visible = false;
   if (gk && ['kit_shirt', 'body_forearms', 'kit_decal_front'].includes(top)) o.visible = false;
   if (!gk && ['gk_shirt', 'gk_gloves', 'gk_decal_back'].includes(top.replace('_lod1', ''))) o.visible = false;
-  if (top.endsWith('_lod1')) o.visible = false;
+  const lod1 = q.get('lod') === '1';
+  if (top.endsWith('_lod1') !== lod1 && top !== 'hair') o.visible = false;
+  if (lod1 && ['eyes', 'eyebrows', 'eyelashes'].includes(top)) o.visible = false;
 });
 const meta = ag.scene.userData;
 const clip = ag.animations.find((a) => a.name === clipName);
@@ -59,7 +61,9 @@ for (let i = 0; i < N; i++) {
   const hp = new THREE.Vector3(); hipsBone.getWorldPosition(hp);
   const a = { side: Math.PI / 2, front: 0, back: Math.PI, q: Math.PI / 4, q2: -Math.PI / 4 }[view];
   const d = Number(q.get('d') || 4.2);
-  cam.position.set(hp.x + Math.sin(a) * d, Number(q.get('h') || 1.1), hp.z + Math.cos(a) * d);
+  const el = Number(q.get('el') || 0) * Math.PI / 180;
+  const hh = el ? d * Math.sin(el) + 0.9 : Number(q.get('h') || 1.1), dd = el ? d * Math.cos(el) : d;
+  cam.position.set(hp.x + Math.sin(a) * dd, hh, hp.z + Math.cos(a) * dd);
   cam.lookAt(hp.x, Number(q.get('ty') || 0.85), hp.z);
   R.render(scene, cam);
   g2.drawImage(R.domElement, (i % cols) * cell, Math.floor(i / cols) * cell * 1.25);
