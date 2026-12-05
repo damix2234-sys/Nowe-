@@ -109,6 +109,8 @@ export class Game {
 
   mapUpdate(dt, inp, top) {
     const W = this.world, p = W.player;
+    // otwarte menu pauzy zatrzymuje cały świat (jak w RPG Makerze)
+    if (top instanceof PauseMenu) return;
     this.state.playTime += dt;
     W.time += dt;
     // postacie: ruch, trasy, sztuczna inteligencja
