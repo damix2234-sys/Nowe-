@@ -6,7 +6,7 @@ import { World, Actor, T } from './world.js';
 import { DIR, DIRS, DX, DY } from './util.js';
 import { MessageBox, ChoiceBox, PauseMenu, drawWindow, textOut, roundRect } from './ui.js';
 
-const SAVE_KEY = 'blazer.save.v1', SET_KEY = 'blazer.settings.v1';
+const SAVE_KEY = 'blazer.save.v1', SET_KEY = 'blazer.settings.v1', UNLOCK_KEY = 'blazer.unlock.v1';
 
 export class Game {
   constructor(canvas, { art, data, maps, story }) {
@@ -36,7 +36,7 @@ export class Game {
     window.addEventListener('pointerdown', unlock); window.addEventListener('keydown', unlock);
   }
 
-  newState() { return { map: null, x: 0, y: 0, dir: DIR.down, flags: {}, items: [], objective: '', playTime: 0 }; }
+  newState() { return { map: null, x: 0, y: 0, dir: DIR.down, flags: {}, items: [], objective: '', playTime: 0, hero: 'blazer', chapter: 1 }; }
 
   applySettings() {
     const s = this.settings;
@@ -312,7 +312,7 @@ export class Game {
   }
 
   makePlayer() {
-    const p = new Actor({ id: 'player', isPlayer: true, sheet: this.art.sheet('blazer'), speed: this.data.speed.walk });
+    const p = new Actor({ id: 'player', isPlayer: true, sheet: this.art.sheet(this.state.hero || 'blazer'), speed: this.data.speed.walk });
     p.data.shadowW = 8;
     this.world.player = p;
     return p;
@@ -335,7 +335,9 @@ export class Game {
     this.state = { ...this.newState(), ...s };
     this.mapCache = {};
     this.tint = this.state.flags.afternoon && !this.state.flags.chapter1Done ? 'rgba(255,150,70,0.13)' : null;
+    this.fog = null; this.windowView = false; this.light = null; this.hearts = null; this.world.camTarget = null;
     this.scene = 'map';
+    if (this.story.onLoad && await this.story.onLoad(this)) return;
     this.makePlayer();
     this.fade.a = 1;
     await this.transfer(s.map, s.x, s.y, s.dir, { fade: false });
@@ -343,13 +345,25 @@ export class Game {
   }
   async newGame() {
     this.state = this.newState();
-    this.tint = null; this.fog = null; this.windowView = false;
+    this.tint = null; this.fog = null; this.windowView = false; this.light = null; this.hearts = null; this.world.camTarget = null;
     this.mapCache = {};
     this.scene = 'map';
     this.makePlayer();
     this.fade.a = 1; this.fade.target = 1;
     await this.cutscene(() => this.story.start(this));
   }
+  /** Start wybranego rozdziału (z ekranu tytułowego albo po napisach). */
+  async startChapter(n) {
+    this.state = this.newState();
+    this.tint = null; this.fog = null; this.windowView = false; this.light = null; this.hearts = null; this.vignette = null; this.world.camTarget = null;
+    this.mapCache = {}; this.windows = []; this.busy = 0;
+    this.scene = 'map';
+    this.fade.a = 1; this.fade.target = 1;
+    if (n === 1) { this.makePlayer(); await this.cutscene(() => this.story.start(this)); return; }
+    await this.cutscene(() => this.story.chapter2(this));
+  }
+  unlock(n) { try { const u = JSON.parse(localStorage.getItem(UNLOCK_KEY) || '{}'); u['ch' + n] = true; localStorage.setItem(UNLOCK_KEY, JSON.stringify(u)); } catch (e) { /* brak miejsca */ } }
+  unlocked(n) { try { return !!JSON.parse(localStorage.getItem(UNLOCK_KEY) || '{}')['ch' + n]; } catch (e) { return false; } }
   playTimeText() { const s = Math.floor(this.state.playTime); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
 
   // ---------------------------------------------------------------------------------------------
@@ -357,7 +371,7 @@ export class Game {
   // ---------------------------------------------------------------------------------------------
   toTitle(first = false) {
     this.scene = 'title';
-    this.tint = null; this.fog = null; this.windowView = false; this.vignette = null;
+    this.tint = null; this.fog = null; this.windowView = false; this.vignette = null; this.light = null; this.hearts = null; this.card = null; this.fightState = null;
     this.world.camTarget = null;
     this.windows = []; this.waiters = []; this.busy = 0;
     this.state = this.newState();
@@ -366,7 +380,10 @@ export class Game {
     this.loadMap(this.data.titleMap);
     this.world.actors = this.world.actors.filter((a) => !a.isPlayer);
     this.titleCam = { x: 0, t: 0 };
-    this.title = { sel: 0, t: 0, items: this.hasSave() ? ['Kontynuuj', 'Nowa gra', 'Opcje'] : ['Nowa gra', 'Opcje'] };
+    const items = this.hasSave() ? ['Kontynuuj', 'Nowa gra'] : ['Nowa gra'];
+    if (this.unlocked(2)) items.push('Rozdział 2');
+    items.push('Opcje');
+    this.title = { sel: 0, t: 0, items };
     this.sound.music('dom');
     this.fade.a = first ? 1 : this.fade.a; this.fade.target = 0; this.fade.speed = 0.03;
   }
@@ -395,12 +412,12 @@ export class Game {
     this.sound.sfx('ok');
     if (it === 'Opcje') { const m2 = new PauseMenu(this); m2.page = 'opts'; m2.back = function back() { this.game.sound.sfx('cancel'); this.done = true; }; this.windows.push(m2); return; }
     T0.busy = true;
-    this.fadeOut(30).then(() => (it === 'Kontynuuj' ? this.loadGame() : this.newGame()));
+    this.fadeOut(30).then(() => (it === 'Kontynuuj' ? this.loadGame() : it === 'Rozdział 2' ? this.startChapter(2) : this.newGame()));
   }
 
-  async gameOver(reason) {
+  async gameOver(reason, title = 'ZŁAPANY!') {
     this.scene = 'gameover';
-    this.over = { t: 0, sel: 0, reason, items: ['Spróbuj jeszcze raz', 'Wróć do tytułu'] };
+    this.over = { t: 0, sel: 0, reason, title, items: ['Spróbuj jeszcze raz', 'Wróć do tytułu'] };
     this.sound.music('przegrana');
   }
 
@@ -424,9 +441,9 @@ export class Game {
     else this.fadeOut(20).then(() => this.toTitle());
   }
 
-  credits(lines) {
+  credits(lines, after = null) {
     this.scene = 'credits';
-    this.cred = { lines, y: 0, t: 0 };
+    this.cred = { lines, y: 0, t: 0, after };
     this.sound.music('koniec');
     this.fade.a = 1; this.fade.target = 0; this.fade.speed = 0.02;
   }
@@ -435,7 +452,7 @@ export class Game {
     C.t++;
     C.y += (inp.isDown('ok') || inp.isDown('run') ? 3 : 0.6) * this.u;
     if (C.done) return;
-    if (C.y > C.end || (C.t > 120 && inp.hit('cancel'))) { C.done = true; this.fadeOut(60).then(() => this.toTitle()); }
+    if (C.y > C.end || (C.t > 120 && inp.hit('cancel'))) { C.done = true; this.fadeOut(60).then(() => (C.after ? C.after() : this.toTitle())); }
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -455,6 +472,7 @@ export class Game {
       G.filter = 'none';
     } else { G.fillStyle = '#000'; G.fillRect(0, 0, W, H); }
     if (this.tint) { G.fillStyle = this.tint; G.fillRect(0, 0, W, H); }
+    if (this.light && this.world.map) this.drawLight(G, W, H, this.light);
     if (this.vignette) this.drawVignette(G, W, H, this.vignette);
     if (this.fog) this.drawFog(G, W, H, this.fog);
     if (this.windowView) this.drawWindowView(G, W, H);
@@ -465,11 +483,32 @@ export class Game {
     for (const w of this.windows) w.draw(G, W, H, u);
     this.drawToasts(G, W, H, u);
     this.drawFade(G, W, H);
+    if (this.card) {
+      const c = this.card; c.t++;
+      const a = Math.max(0, Math.min(1, c.t / 30, (170 - c.t) / 30));
+      G.globalAlpha = a;
+      const big = Math.round(Math.min(H * 0.12, W * 0.08));
+      textOut(G, c.title, W / 2, H * 0.46, big, '#ffe8a3', 'center');
+      if (c.sub) textOut(G, `„${c.sub}”`, W / 2, H * 0.46 + big * 0.9, Math.round(big * 0.45), '#c9d3f2', 'center', 'normal');
+      G.globalAlpha = 1;
+    }
   }
 
   drawFade(G, W, H) {
     if (this.fade.a <= 0) return;
     G.globalAlpha = Math.min(1, this.fade.a); G.fillStyle = this.fade.color; G.fillRect(0, 0, W, H); G.globalAlpha = 1;
+  }
+
+  /** Ciemne pomieszczenie z jednym źródłem światła (żarówka): punkt w świecie, promień w kafelkach. */
+  drawLight(G, W, H, L) {
+    const S = this.S, cam = this.world.cam;
+    const x = (L.x - cam.x) * S, y = (L.y - cam.y) * S, r = L.r * 16 * S;
+    const fl = L.flicker ? 1 + Math.sin(this.frame / 3) * 0.02 + (Math.random() < 0.02 ? -0.08 : 0) : 1;
+    const gr = G.createRadialGradient(x, y, r * 0.15, x, y, r * fl);
+    gr.addColorStop(0, `rgba(255,220,140,${L.warm ?? 0.12})`);
+    gr.addColorStop(0.55, `rgba(10,8,20,${(L.dark ?? 0.6) * 0.45})`);
+    gr.addColorStop(1, `rgba(5,4,12,${L.dark ?? 0.6})`);
+    G.fillStyle = gr; G.fillRect(0, 0, W, H);
   }
 
   drawVignette(G, W, H, v) {
@@ -529,6 +568,18 @@ export class Game {
       textOut(G, txt, x + 15 * u, y + h * 0.66, size, '#ffe8a3');
       G.globalAlpha = 1;
     }
+    if (this.hearts) {
+      const r = Math.round(Math.min(H * 0.03, 12 * u));
+      for (let i = 0; i < this.hearts.max; i++) {
+        const x = 24 * u + i * r * 2.6, y = (this.goalShow ? 64 : 22) * u + r;
+        const full = i < this.hearts.n;
+        G.fillStyle = '#1d1416';
+        G.beginPath(); G.arc(x - r * 0.5, y - r * 0.2, r * 0.68, 0, 7); G.arc(x + r * 0.5, y - r * 0.2, r * 0.68, 0, 7); G.moveTo(x - r * 1.15, y); G.lineTo(x, y + r * 1.2); G.lineTo(x + r * 1.15, y); G.fill();
+        G.fillStyle = full ? '#e83a4a' : '#4a3a40';
+        G.beginPath(); G.arc(x - r * 0.5, y - r * 0.2, r * 0.5, 0, 7); G.arc(x + r * 0.5, y - r * 0.2, r * 0.5, 0, 7); G.moveTo(x - r * 0.95, y - 0.1 * r); G.lineTo(x, y + r * 0.95); G.lineTo(x + r * 0.95, y - 0.1 * r); G.fill();
+        if (full) { G.fillStyle = '#ffb0b8'; G.fillRect(x - r * 0.7, y - r * 0.5, r * 0.3, r * 0.3); }
+      }
+    }
     if (this.hudText) {
       const size = Math.round(Math.min(H * 0.05, 21 * u));
       textOut(G, this.hudText, W / 2, 34 * u, size, this.hudColor || '#ff6b6b', 'center');
@@ -567,7 +618,7 @@ export class Game {
       if (i === T0.sel) { G.fillStyle = 'rgba(255,255,255,0.16)'; roundRect(G, x + 10 * u, y + 2 * u, w - 20 * u, ih - 4 * u, 4 * u); G.fill(); }
       textOut(G, it, W / 2, y + ih * 0.66, size, i === T0.sel ? '#ffffff' : '#c9d3f2', 'center');
     });
-    textOut(G, 'Rozdział 1', W - 16 * u, H - 14 * u, Math.round(size * 0.7), '#9fb0dd', 'right', 'normal');
+    textOut(G, this.unlocked(2) ? 'Rozdziały 1–2' : 'Rozdział 1', W - 16 * u, H - 14 * u, Math.round(size * 0.7), '#9fb0dd', 'right', 'normal');
   }
 
   drawOver(G, W, H, u) {
@@ -575,7 +626,7 @@ export class Game {
     const a = Math.min(1, O.t / 40);
     G.fillStyle = `rgba(40,0,0,${0.75 * a})`; G.fillRect(0, 0, W, H);
     const big = Math.round(Math.min(H * 0.16, W * 0.1));
-    textOut(G, 'ZŁAPANY!', W / 2, H * 0.36, big, '#ff4d4d', 'center', 'bold', '#200000');
+    textOut(G, O.title || 'ZŁAPANY!', W / 2, H * 0.36, big, '#ff4d4d', 'center', 'bold', '#200000');
     const size = Math.round(Math.min(H * 0.05, 21 * u));
     if (O.reason) textOut(G, O.reason, W / 2, H * 0.36 + big * 0.55, size, '#ffd6d6', 'center', 'normal');
     if (O.t < 50) return;

@@ -28,6 +28,25 @@ mosiężną końcówkę na swojej zielonej konewce…
 Grafika: ręcznie rysowane postacie pikselowe 24×32 (Blazer, Ryuki, Rudy, kot) z pozami do scenek oraz
 wektorowe portrety 256×256 z cieniowaniem i wieloma minami (podgląd: `tools/preview.html`, `tools/faces.html`).
 
+## Rozdział 2: „Zbyszek urósł”
+
+Blazer siedzi przywiązany do krzesła w piwnicy Ryukiego, który „resocjalizuje” go maratonem kucyków w telewizorze.
+Ryuki wychodzi odzyskać końcówkę, grożąc, że po powrocie puści mu Boku no Pico. Na ulicy Rudy zbiera się z chodnika
+i narzeka na Blazera; razem z Ryukim wyważają drzwi Blazera – w środku dom jest zdemolowany, a zmutowany pomidor
+Zbyszek wielkości Hulka zjada Ryukiego. Rudy ucieka i budzi na ławce w parku wiecznie pijanego kumpla, Ashera.
+
+- gra Rudym, Asher chodzi za nim (rozmowa z nim = podpowiedzi),
+- klucze Ryukiego (wyplute przez roślinę) otwierają furtkę i dom Ryukiego: dziennik ogrodnika z przepisem,
+  sól kamienna w kuchni, piwnica (Blazer wciąż ogląda kucyki),
+- szopa w ogrodzie Ryukiego: opryskiwacz i Herbicyd 3000; spirytus Ashera ukryty w krzaku w parku,
+- mieszanie mikstury ANTY-WZROST, walka w zdemolowanym domu: czerwone znaki na podłodze = uderzenie pnącza,
+  3 serca, dwa węzły korzeni, potem doniczka; przegrana = ponowienie walki,
+- finał: Zbyszek więdnie, wypluwa Ryukiego, z ziemi ucieka mały pomidorek; napisy.
+- po ukończeniu rozdziału 1 na ekranie tytułowym pojawia się „Rozdział 2”.
+
+Nowa grafika: Asher (postać i portret), Zbyszek-mutant (6 klatek), piwnica, dom Ryukiego, zrujnowany dom
+(podgląd: `tools/objs.html`).
+
 ## Sterowanie
 
 | | Telefon | Klawiatura |

@@ -5,6 +5,7 @@ import { GameMap, T } from '../engine/world.js';
 import { rect, px, ellipse, line, shade, mix, makeCanvas } from '../engine/pix.js';
 import { hash2 } from '../engine/util.js';
 import { hotdogImage } from './sprites.js';
+import { ch2Object } from './monster.js';
 
 export const C = {
   grass: '#5c9c3e', grassD: '#477f2f', grassDD: '#3a6a27', grassL: '#76b54f', grassLL: '#94cc66',
@@ -154,7 +155,7 @@ function paintStone(g, X, Y, tx, ty) {
   rect(g, X + 1, Y + 1, 13, 1, '#c8c4bb');
 }
 
-const BASE = { lawn: paintLawn, paver: paintPaver, grass: paintGrass, weeds: paintGrass, moss: paintGrass, dirt: paintDirt, gravel: paintGravel, water: paintWaterBase, road: paintRoad, walk: paintWalk, floor: paintFloor, kitchen: paintKitchen, deck: paintDeck, stone: paintStone };
+export const BASE = { lawn: paintLawn, paver: paintPaver, grass: paintGrass, weeds: paintGrass, moss: paintGrass, dirt: paintDirt, gravel: paintGravel, water: paintWaterBase, road: paintRoad, walk: paintWalk, floor: paintFloor, kitchen: paintKitchen, deck: paintDeck, stone: paintStone };
 
 // ---------------------------------------------------------------------------------------------
 // budowniczy mapy
@@ -951,6 +952,7 @@ export class Painter {
 // ---------------------------------------------------------------------------------------------
 export function objectImage(kind) {
   if (kind === 'hotdog') return hotdogImage();
+  { const o = ch2Object(kind); if (o) return o; }
   if (kind === 'gate') {
     // furtka w wysokim płocie: klatka 0 zamknięta (z kłódką), 1 otwarta
     const { c, g } = makeCanvas(32, 28);

@@ -201,32 +201,32 @@ const RYUKI = {
   side: [
     '........................',
     '........................',
-    '..........hhhhh.........',
-    '........hhhjjhhhh.......',
-    '.......hhjjhhhhhhh......',
-    '.......hhhhhhhhhhh......',
-    '......hhhhhhhhhhhH......',
-    '......ssssssgghhhH......',
-    '......sbbssssghhhH......',
-    '.....GGGGGGGGsShhH......',
-    '.....GLeGsssSSshh.......',
-    '....sGGGGssssSShH.......',
-    '....SSssssssssSH........',
-    '.....UUUsssssSs.........',
-    '.....rUsssssSS..........',
-    '......SssssSS...........',
-    '.......SSSSs............',
-    '.......cqqss............',
-    '......cpppppp...........',
-    '......ppppppPP..........',
-    '......ppppmmPP..........',
-    '......pppmmMPP..........',
-    '......pppaaAPP..........',
-    '......pppaaAPP..........',
-    '......PppaaPP...........',
-    '......lluulll...........',
-    '......nnnnnnN...........',
-    '......nnnnnnN...........',
+    '.........hhhhhh.........',
+    '.......hhhjjhhhhh.......',
+    '......hhjjhhhhhhhh......',
+    '......hhhhhhhhhhhhH.....',
+    '.....hhhhhhhhhhhhhH.....',
+    '.....ssssssgghhhhhH.....',
+    '.....sbbssssgghhhhH.....',
+    '....GGGGGGGGGsShhhH.....',
+    '....GLLeGsssssSShhH.....',
+    '...sGGGGGssssssSShH.....',
+    '...SSssssssssssSSH......',
+    '....UUUUsssssssSs.......',
+    '....rUUsssssssSS........',
+    '.....SsssssssSSS........',
+    '......SSSsssssS.........',
+    '.......cqqqqssqq........',
+    '.....cpppppppppppP......',
+    '....pppppppppppppPP.....',
+    '....ppppppppmmmpPPP.....',
+    '....pppppppmmmMpPPP.....',
+    '....ppppppppmmMpPPP.....',
+    '....pppppppaaAAPPPP.....',
+    '....PpppppaaaAAPPP......',
+    '....PPpppppaaAPPPP......',
+    '.....lllluulllllll......',
+    '.....nnnnnnnnnnnN.......',
   ],
   legs: { skin: false, x: [8, 12], w: 4, col: ['n', 'N'], foot: ['f', 'F'] },
 };
@@ -339,6 +339,117 @@ const RUDY = {
   legs: { skin: false, x: [8, 12], w: 4, col: ['n', 'N'], foot: ['f', 'F'] },
 };
 
+
+// =============================================================================================
+// ASHER: wiecznie wstawiony przyjaciel Rudego. Zielona czapka z pomponem, rozczochrane włosy,
+// broda, czerwony nos, granatowy dres w trzy paski, flanelowa koszula, białe adidasy. W ręce piwo.
+// =============================================================================================
+const ASHER = {
+  armBg: 't',
+  out: '#1a1420',
+  pal: {
+    k: '#2f6a5a', K: '#1e4a3e', j: '#4a8a76', y: '#e8c34a', o: '#f2d060',
+    h: '#7a5a36', H: '#553c22', s: '#efbf9c', S: '#d39672', e: '#1e1414', R: '#e0675a',
+    b: '#6a4c2c', B: '#4a3420',
+    t: '#2c3c78', T: '#1c285a', w: '#f2f2ea', c: '#b8402e', C: '#7a2a1e',
+    m: '#2c3c78', M: '#1c285a', a: '#efbf9c', A: '#d39672', d: '#efbf9c',
+    n: '#2c3c78', N: '#1c285a', f: '#f0f0e8', F: '#b8b8b0',
+  },
+  front: mirror([
+    '...........o',
+    '........kkko',
+    '......kkkjjk',
+    '.....kkkjjkk',
+    '.....kkkkkkk',
+    '.....yyyyyyy',
+    '....KkKkKkKk',
+    '....hhssssss',
+    '....hsssssss',
+    '....hsHHHsss',
+    '....hsSeesss',
+    '....SssssssR',
+    '....SbsssssR',
+    '....bbbbBbbb',
+    '.....bbbbbee',
+    '......bbbbbb',
+    '.......BBbbb',
+    '.....ttwttcc',
+    '....tttwtwcC',
+    '...tttwttwcc',
+    '..mmtwtttwCc',
+    '..mMwttttwcc',
+    '..mMtttttwcC',
+    '..aAttttTwcc',
+    '..aAtttttwTc',
+    '..aaTttttttt',
+    '....nnnnnnnN',
+    '....wnnnnnnN',
+  ]),
+  frontPatch: [[13, 10, 'S'], [14, 10, 'e'], [15, 10, 'e'], [12, 9, 's']],
+  back: mirror([
+    '...........o',
+    '........kkko',
+    '......kkkkkk',
+    '.....kkkjkkk',
+    '.....kkkkkkk',
+    '.....yyyyyyy',
+    '....KkKkKkKk',
+    '....hhhhhhhh',
+    '....hhhhhhhh',
+    '....hhhHhhhh',
+    '....shhhhhhh',
+    '....Shhhhhhh',
+    '.....hHhhhhh',
+    '......Hhhhhh',
+    '.......sssss',
+    '.......SSSSS',
+    '......tttttt',
+    '.....ttttttt',
+    '....tttttttt',
+    '...ttttttttt',
+    '..mmtttttttt',
+    '..mMtttttttt',
+    '..mMtttttttt',
+    '..aAtttttttt',
+    '..aAtttTtttt',
+    '..aaTttttttt',
+    '....nnnnnnnn',
+    '....wnnnnnnn',
+  ]),
+  side: [
+    '..............o.........',
+    '..........kkkkoo........',
+    '........kkkjjkkkk.......',
+    '.......kkjjkkkkkkk......',
+    '.......kkkkkkkkkkkk.....',
+    '.......yyyyyyyyyyyy.....',
+    '......KkKkKkKkKkKkK.....',
+    '.......sssssshhhhhhh....',
+    '.......sHHssssshhhhhh...',
+    '.......sSeesssShhhhhh...',
+    '.....RRssssssSShhhhh....',
+    '.....RRsssssssSShhh.....',
+    '......bbbbsssSSShh......',
+    '......eebbbbbbbbh.......',
+    '......bbbbbbbbbB........',
+    '.......bBbbbbbB.........',
+    '........BBBBBB..........',
+    '.......ccttttttt........',
+    '......cctttttttTT.......',
+    '.....ccttttmmmtTT.......',
+    '.....ctttttmmMtTTT......',
+    '.....ctttwwmmMwTTT......',
+    '.....cttttmmMtTTTT......',
+    '.....ctttttaaATTTT......',
+    '.....TttttaaaATTT.......',
+    '.....TTttttaaATTT.......',
+    '......nnnnnnnnnnN.......',
+    '......nnnnnnnnnwN.......',
+  ],
+  legs: { skin: false, x: [8, 12], w: 4, col: ['n', 'N'], foot: ['f', 'F'] },
+  hold: 'bottle',
+};
+
 // kot Mruczek (rudy pręgowany) — prosta siatka 3 kierunków
 const CAT = {
   out: '#2a160e',
@@ -405,7 +516,7 @@ const CAT = {
   legs: null,
 };
 
-export const CHARS = { blazer: BLAZER, ryuki: RYUKI, rudy: RUDY, rudy_hd: { ...RUDY, hold: true }, cat: CAT };
+export const CHARS = { blazer: BLAZER, ryuki: RYUKI, rudy: RUDY, rudy_hd: { ...RUDY, hold: true }, asher: ASHER, asher_nb: { ...ASHER, hold: null }, cat: CAT };
 
 // =============================================================================================
 // rysowanie
@@ -477,7 +588,10 @@ function frame(g, x0, y0, def, dir, fr) {
   }
   const rows = dir === 0 ? def.front : dir === 3 ? def.back : def.side;
   drawRows(g, x0, y0, rows, def.pal, { arm: dir === 1 ? arm * 2 : arm, side: dir === 1, bob, patch: dir === 0 ? def.frontPatch : [], armBg: def.armBg });
-  if (def.hold) {
+  if (def.hold === 'bottle') {
+    if (dir === 1) BOTTLE(g, x0 + 9 + arm * 2, y0 + 20 + bob);
+    else if (dir === 0) BOTTLE(g, x0 + 2, y0 + 22 + arm + bob);
+  } else if (def.hold) {
     if (dir === 1) HOTDOG(g, x0 + 6 + arm * 2, y0 + 21 + bob);
     else if (dir === 0) HOTDOG(g, x0 + 1, y0 + 24 + arm + bob);
   }
@@ -531,6 +645,13 @@ const HOTDOG = (g, x, y) => pix(g, [
   [x, y + 2, '#c88a48'], [x + 1, y + 2, '#c88a48'], [x + 2, y + 2, '#c88a48'], [x + 3, y + 2, '#c88a48'],
 ]);
 
+const BOTTLE = (g, x, y) => pix(g, [
+  [x + 1, y - 3, '#d8b040'], [x + 1, y - 2, '#5a3412'], [x, y - 1, '#6a3c14'], [x + 1, y - 1, '#8a5a20'], [x + 2, y - 1, '#6a3c14'],
+  [x, y, '#6a3c14'], [x + 1, y, '#e8d8a0'], [x + 2, y, '#6a3c14'], [x, y + 1, '#6a3c14'], [x + 1, y + 1, '#e8d8a0'], [x + 2, y + 1, '#5a3412'],
+  [x, y + 2, '#5a3412'], [x + 1, y + 2, '#6a3c14'], [x + 2, y + 2, '#4a2a10'],
+]);
+/** Sznur oplatający postać na krześle (dwa zwoje przez tułów i ręce). */
+const ROPES = (g, ys) => { for (const y of ys) for (let x = 1; x < 23; x++) { const k = g.getImageData(x, y, 1, 1).data[3]; if (k > 0) put(g, x, y, (x + y) % 3 ? '#b89a5a' : '#8a6a3a'); } };
 const POSES = {
   blazer: {
     // śpi w łóżku (widok z góry): głowa na poduszce, kołdra do brody
@@ -560,8 +681,58 @@ const POSES = {
     },
     // siedzi na trawie po rzucie
     sitL: () => finish(single(BLAZER, 1, 1), BLAZER.out, -4, -14),
+    // przywiązany sznurem do krzesła: tyłem (patrzy w telewizor) i przodem
+    tied: () => {
+      const { c, g } = makeCanvas(FW, FH);
+      drawRows(g, 0, 0, BLAZER.back, BLAZER.pal, { maxRow: 27 });
+      ROPES(g, [19, 20, 23, 24]);
+      return finish(c, BLAZER.out, -4, -18);
+    },
+    tiedF: () => {
+      const { c, g } = makeCanvas(FW, FH);
+      drawRows(g, 0, 0, BLAZER.front, BLAZER.pal, { maxRow: 27, patch: [[10, 14, 'r'], [11, 14, 'r'], [12, 14, 'r'], [13, 14, 'r']] });
+      ROPES(g, [19, 20, 23, 24]);
+      return finish(c, BLAZER.out, -4, -18);
+    },
+    tiedS: () => {
+      const { c, g } = makeCanvas(FW, FH);
+      drawRows(g, 0, 0, BLAZER.back, BLAZER.pal, { maxRow: 27 });
+      ROPES(g, [19, 20, 23, 24]);
+      // odchyla się w bok, próbując nie patrzeć
+      const t = makeCanvas(FW, FH); t.g.drawImage(c, 0, 0); g.clearRect(0, 0, FW, FH); g.drawImage(t.c, 0, 0, FW, 14, -2, 0, FW, 14); g.drawImage(t.c, 0, 14, FW, FH - 14, 0, 14, FW, FH - 14);
+      return finish(c, BLAZER.out, -4, -18);
+    },
+  },
+  asher: {
+    // śpi na ławce: leży na boku, czapka zsunięta, butelka na brzuchu
+    bench: () => {
+      const s = single(ASHER_NB(), 0, 1, (g) => { pix(g, [[6, 10, '#d39672'], [7, 10, '#d39672'], [8, 10, '#1e1414'], [15, 10, '#1e1414'], [16, 10, '#d39672'], [17, 10, '#d39672'], [10, 14, '#3a1a14'], [11, 14, '#3a1a14'], [12, 14, '#3a1a14'], [13, 14, '#3a1a14']]); BOTTLE(g, 14, 21); });
+      return finish(rotate(s, false), ASHER.out, 0, -9);
+    },
+    // pije z butelki (przód)
+    drink: () => finish(single(ASHER_NB(), 0, 1, (g) => { BOTTLE(g, 14, 12); pix(g, [[13, 10, '#1e1414'], [14, 10, '#1e1414'], [15, 10, '#1e1414']]); }), ASHER.out, -4, -16),
+    // siedzi na ławce (przód)
+    sit: () => {
+      const { c, g } = makeCanvas(FW, FH);
+      drawRows(g, 0, 0, ASHER.front, ASHER.pal, { maxRow: 28, patch: ASHER.frontPatch });
+      for (let x = 6; x < 18; x++) for (let y = 28; y < 30; y++) put(g, x, y, ASHER.pal.n);
+      for (const lx of [6, 13]) for (let x = 0; x < 5; x++) put(g, lx + x, 30, ASHER.pal.f);
+      BOTTLE(g, 2, 22);
+      return finish(c, ASHER.out, -4, -20);
+    },
   },
   ryuki: {
+    // pochwycony przez pnącze: ręce w górze, nogi w powietrzu, przerażenie
+    grab: () => {
+      const { c, g } = makeCanvas(FW, FH + 4);
+      frame(g, 0, 4, RYUKI, 0, 1);
+      // ręce uniesione
+      for (const x of [2, 3, 20, 21]) for (let y = 4; y < 16; y++) put(g, x, y, y < 7 ? RYUKI.pal.s : RYUKI.pal.p);
+      pix(g, [[10, 18, '#5a2018'], [11, 18, '#5a2018'], [12, 18, '#5a2018'], [13, 18, '#5a2018'], [11, 19, '#5a2018'], [12, 19, '#5a2018']]);
+      // pnącze owinięte w pasie
+      for (let x = 3; x < 21; x++) { put(g, x, 28, '#2e7a24'); put(g, x, 29, (x % 3) ? '#4aa83a' : '#1e5a18'); }
+      return finish(c, RYUKI.out, -4, -20);
+    },
     // kij bejsbolowy na ramieniu (przód)
     bat: () => finish(single(RYUKI, 0, 1, (g) => { for (let i = 0; i < 12; i++) { put(g, 19 - Math.floor(i / 3), 23 - i, i < 3 ? '#3a2a20' : '#c89a5a'); put(g, 20 - Math.floor(i / 3), 23 - i, i < 3 ? '#3a2a20' : '#e0b878'); } }), RYUKI.out, -4, -16),
     // zamach (bok w lewo): kij uniesiony za głową
@@ -599,6 +770,8 @@ const POSES = {
     },
   },
 };
+
+const ASHER_NB = () => ({ ...ASHER, hold: null });
 
 /** Hot-dog jako osobny obraz (lot w powietrzu). */
 export function hotdogImage() {

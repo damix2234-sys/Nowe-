@@ -68,6 +68,43 @@ const TRACKS = {
         'k h h h s h k h k h h h s h k h', 'k h h h s h k h k h h h s h s s', 'k h h h s h k h k h h h s h k h', 'k h k h s h k h k h s h s s s s') },
     ],
   },
+  // rozdział 2: przesłodzona piosenka z kreskówki o kucykach (tortura dla Blazera)
+  kucyki: {
+    bpm: 132, swing: 0.15,
+    ch: [
+      { w: 'tri', v: 0.26, n: bars('F2 - C3 - F2 - C3 - Bb1 - F2 - Bb1 - F2 -', 'C2 - G2 - C2 - G2 - F2 - C3 - F2 - C3 -', 'D2 - A2 - D2 - A2 - Bb1 - F2 - Bb1 - F2 -', 'C2 - G2 - C2 - E2 - F2 - C3 - F2 . . .') },
+      { w: 'sq12', v: 0.12, n: bars('A5 . C6 . A5 . F5 . G5 . A5 . Bb5 . . .', 'G5 . E5 . C5 . E5 . F5 . . . - - - -', 'A5 . C6 . D6 . C6 . Bb5 . A5 . G5 . F5 .', 'G5 . . . E5 . . . F5 . . . . - F6 -') },
+      { w: 'sq25', v: 0.05, n: bars('F4 A4 C5 A4 F4 A4 C5 A4 D4 F4 Bb4 F4 D4 F4 Bb4 F4', 'E4 G4 C5 G4 E4 G4 C5 G4 F4 A4 C5 A4 F4 A4 C5 A4', 'F4 A4 D5 A4 F4 A4 D5 A4 D4 F4 Bb4 F4 D4 F4 Bb4 F4', 'E4 G4 C5 G4 E4 G4 Bb4 G4 F4 A4 C5 A4 F4 . . .') },
+      { w: 'drum', v: 0.14, n: bars('k - h h s - h h k - h h s - h h', 'k - h h s - h h k - h h s - h h', 'k - h h s - h h k - h h s - h h', 'k - h h s - h h k - s s s s s s') },
+    ],
+  },
+  // piwnica Ryukiego: ponuro, kapanie wody
+  piwnica: {
+    bpm: 64, swing: 0,
+    ch: [
+      { w: 'tri', v: 0.3, n: bars('D2 . . . . . . . C#2 . . . . . . .', 'C2 . . . . . . . B1 . . . Bb1 . . .') },
+      { w: 'pluck', v: 0.12, n: bars('- - - - A4 - - - - - - - G#4 - - -', '- - - - F4 - - - - - E4 - - - - -') },
+      { w: 'drum', v: 0.08, n: bars('w - - - - - - - - - - w - - - -', '- - - - w - - - - - - - - - w -') },
+    ],
+  },
+  // wieczorne śledztwo Rudego i Ashera: e-moll, skradająco, z jazzowym basem
+  sledztwo: {
+    bpm: 96, swing: 0.2,
+    ch: [
+      { w: 'tri', v: 0.3, n: bars('E2 - G2 - B2 - G2 - E2 - G2 - B2 - D3 -', 'C2 - E2 - G2 - E2 - C2 - E2 - G2 - B2 -', 'A1 - C2 - E2 - C2 - B1 - D#2 - F#2 - A2 -', 'E2 - G2 - B2 - G2 - E2 . . . - - - -') },
+      { w: 'sq25', v: 0.09, n: bars('B4 . . G4 - E4 . . F#4 . G4 . A4 . . .', 'G4 . . E4 - C4 . . D4 . E4 . G4 . . .', 'C5 . . A4 - E4 . . D#4 . F#4 . A4 . B4 .', 'G4 . F#4 . E4 . . . . . - - - - - -') },
+      { w: 'drum', v: 0.14, n: bars('k - h - s - h k - - h - s - h -', 'k - h - s - h k - - h - s - h -', 'k - h - s - h k - - h - s - h -', 'k - h - s - h - k - s - s s s s') },
+    ],
+  },
+  // walka z Zbyszkiem: c-moll, ciężko i szybko
+  potwor: {
+    bpm: 150, swing: 0,
+    ch: [
+      { w: 'sq50', v: 0.13, n: bars('C2 C2 - C2 C3 - C2 - Eb2 Eb2 - Eb2 Eb3 - Eb2 -', 'Ab1 Ab1 - Ab1 Ab2 - Ab1 - G1 G1 - G1 G2 - B1 -', 'C2 C2 - C2 C3 - C2 - F2 F2 - F2 F3 - F2 -', 'Ab1 Ab1 - Ab1 G1 G1 - G1 G1 - B1 - D2 - G2 -') },
+      { w: 'sq25', v: 0.11, n: bars('C5 . . . G4 . . . Eb5 . D5 . C5 . G4 .', 'Ab4 . . . C5 . . . B4 . . . G4 . . .', 'C5 . Eb5 . G5 . . . F5 . Eb5 . D5 . C5 .', 'Ab4 . G4 . F4 . Eb4 . D4 . . . G4 . . .') },
+      { w: 'drum', v: 0.26, n: bars('k h s h k k s h k h s h k k s s', 'k h s h k k s h k h s h k k s s', 'k h s h k k s h k h s h k k s s', 'k k s k k k s k s s s s s s s s') },
+    ],
+  },
   // koniec rozdziału
   koniec: {
     bpm: 110, swing: 0.1,
@@ -253,6 +290,12 @@ export class Sound {
       case 'thud': noise(t, 0.25, 'lowpass', 300, 0.9); tone(70, 35, t, 0.3, 'sine', 0.9); break;
       case 'whoosh': noise(t, 0.35, 'bandpass', 1200, 0.35, 2000); break;
       case 'snore': { const o = ctx.createOscillator(), gg = ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(90, t); o.frequency.linearRampToValueAtTime(70, t + 0.8); gg.gain.setValueAtTime(0, t); gg.gain.linearRampToValueAtTime(0.12, t + 0.3); gg.gain.linearRampToValueAtTime(0, t + 0.9); const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500; o.connect(f); f.connect(gg); gg.connect(out); o.start(t); o.stop(t + 0.95); break; }
+      case 'roar': { const o = ctx.createOscillator(), gg = ctx.createGain(), f = ctx.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(160, t); o.frequency.linearRampToValueAtTime(70, t + 0.9); f.type = 'lowpass'; f.frequency.setValueAtTime(900, t); f.frequency.linearRampToValueAtTime(300, t + 1); gg.gain.setValueAtTime(0, t); gg.gain.linearRampToValueAtTime(0.6, t + 0.08); gg.gain.linearRampToValueAtTime(0, t + 1.1); o.connect(f); f.connect(gg); gg.connect(out); o.start(t); o.stop(t + 1.15); noise(t, 0.9, 'bandpass', 700, 0.45, 300); break; }
+      case 'burp': { const o = ctx.createOscillator(), gg = ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(110, t); for (let i = 1; i < 8; i++) o.frequency.linearRampToValueAtTime(80 + (i % 2) * 30, t + i * 0.06); gg.gain.setValueAtTime(0, t); gg.gain.linearRampToValueAtTime(0.4, t + 0.05); gg.gain.linearRampToValueAtTime(0, t + 0.5); const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500; o.connect(f); f.connect(gg); gg.connect(out); o.start(t); o.stop(t + 0.55); break; }
+      case 'squish': noise(t, 0.25, 'lowpass', 900, 0.5, 200); tone(220, 90, t, 0.2, 'sine', 0.3); break;
+      case 'pour': noise(t, 0.9, 'bandpass', 1600, 0.25, 800); noise(t + 0.2, 0.6, 'bandpass', 900, 0.2, 400); break;
+      case 'creak': tone(320, 260, t, 0.35, 'sq50', 0.05); noise(t, 0.3, 'bandpass', 1200, 0.15, 600); break;
+      case 'lock': noise(t, 0.04, 'highpass', 3000, 0.5); noise(t + 0.09, 0.05, 'highpass', 2500, 0.5); tone(1800, 1400, t + 0.09, 0.04, 'sq25', 0.1); break;
       case 'splash': noise(t, 0.5, 'bandpass', 2500, 0.4, 500); break;
       case 'heart': tone(70, 50, t, 0.12, 'sine', 0.5); tone(70, 50, t + 0.18, 0.12, 'sine', 0.4); break;
       case 'save': [784, 988, 1175].forEach((f, i) => tone(f, f, t + i * 0.06, 0.1, 'sq25', 0.08)); break;

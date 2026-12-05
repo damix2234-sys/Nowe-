@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#556;}canvas{image-rendering:pixelated}</style></head><body>
+<script type="module">
+import { ch2Object } from '../www/js/art/monster.js';
+const Z = 5, list = ['monster', 'tv_pony', 'root', 'root_dead', 'keys', 'glasses', 'sprayer', 'salt', 'spirit', 'notebook', 'nozzle', 'bottle_empty'];
+const out = document.createElement('canvas'); out.width = 1900; out.height = 900;
+const g = out.getContext('2d'); g.imageSmoothingEnabled = false; g.fillStyle = '#7a6a52'; g.fillRect(0, 0, 1900, 900);
+let x = 10, y = 10;
+for (const k of list) { const o = ch2Object(k); const z = k === 'monster' ? 2.4 : Z; g.drawImage(o.c, x, y, o.c.width * z, o.c.height * z); y += o.c.height * z + 10; if (y > 600) { y = 10; x += 700; } }
+document.body.appendChild(out); window.__ready = true;
+</script></body></html>

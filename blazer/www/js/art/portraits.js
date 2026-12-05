@@ -277,6 +277,8 @@ function ryuki(g, mood) {
     angry: { e: { open: 0.85, iris: RY.iris, shape: 'angry' }, b: { tilt: 2, arch: 0 }, m: 'teeth', vein: true },
     furious: { e: { shape: 'wide', iris: '#c0302a', h: 3.8 }, b: { tilt: 2.6, arch: -0.4 }, m: 'shout', vein: true },
     evil: { e: { open: 0.6, iris: RY.iris, shape: 'angry', look: [0, -0.3] }, b: { tilt: 2.2, arch: 0 }, m: 'grin', shadow: true },
+    scared: { e: { shape: 'wide', iris: RY.iris, h: 3.6, look: [0, 0.4] }, b: { tilt: -1.6, arch: 2.6 }, m: 'open', sweat: true },
+    slime: { e: { open: 0.45, iris: RY.iris, look: [0, 0.6] }, b: { tilt: -0.8, arch: 0.6 }, m: 'wavy', slime: true },
   }[mood] || {};
   eye(g, 41, 41, -1, { ...M.e, w: 4.6, h: 3.2 });
   eye(g, 59, 41, 1, { ...M.e, w: 4.6, h: 3.2 });
@@ -307,6 +309,16 @@ function ryuki(g, mood) {
   });
   stroke(g, [[40, 13.4], [37, 22]], RY.hairD, 1); // przedziałek
   if (M.vein) vein(g, 64, 24);
+  if (M.sweat) { sweat(g, 70, 30); sweat(g, 28, 36); }
+  if (M.slime) {
+    // zielony śluz z wnętrza rośliny: krople na włosach, okularach i twarzy
+    g.globalAlpha = 0.85;
+    for (const [x, y, l] of [[36, 12, 14], [45, 10, 9], [55, 11, 18], [64, 15, 11], [40, 44, 8], [61, 46, 10], [33, 56, 9], [67, 58, 7]]) {
+      shape(g, [[x - 2.4, y], [x + 2.4, y], [x + 1.6, y + l * 0.7], [x, y + l], [x - 1.6, y + l * 0.7]], '#8ad04a', { line: '#3e7a20', lw: 0.6 });
+      ell(g, x - 0.6, y + l * 0.45, 0.6, 1.4, '#e6ffc0', null);
+    }
+    g.globalAlpha = 1;
+  }
   if (red && mood === 'furious') lines(g, 20, 20, 3);
 }
 
@@ -355,6 +367,9 @@ function rudy(g, mood) {
     shock: { e: { shape: 'wide', iris: RD.iris, h: 3.8 }, b: { tilt: -1.2, arch: 2.4 }, m: 'shout' },
     hurt: { e: { shape: 'spiral' }, b: { tilt: -1.4, arch: 0.4 }, m: 'wavy', sweat: true },
     angry: { e: { open: 0.8, iris: RD.iris, shape: 'angry' }, b: { tilt: 1.8, arch: 0 }, m: 'frown' },
+    scared: { e: { shape: 'wide', iris: RD.iris, h: 3.8, look: [0, 0.5] }, b: { tilt: -1.8, arch: 2.6 }, m: 'teeth', sweat: true },
+    sad: { e: { open: 0.65, iris: RD.iris, shape: 'sad', look: [0, 0.6] }, b: { tilt: -1.6, arch: 1.2 }, m: 'frown' },
+    serious: { e: { open: 0.75, iris: RD.iris, look: [0.6, 0] }, b: { tilt: 0.8, arch: 0.6 }, m: 'flat' },
   }[mood] || {};
   eye(g, 41, 43, -1, { ...M.e, w: 4.6, h: 3.2 });
   eye(g, 59, 43, 1, { ...M.e, w: 4.6, h: 3.2 });
@@ -377,8 +392,149 @@ function rudy(g, mood) {
   if (mood === 'hurt') { for (const [x, y] of [[24, 18], [78, 14], [84, 30]]) { g.fillStyle = '#ffe066'; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 1.2 : 3; const a = i * Math.PI / 5; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath(); g.fill(); g.strokeStyle = OL; g.lineWidth = 0.5; g.stroke(); } }
 }
 
+
 // =============================================================================================
-const DRAW = { blazer, ryuki, rudy };
+// ASHER: wiecznie wstawiony przyjaciel Rudego. Czapka-krasnal, rozczochrane włosy, zarost,
+// czerwony nos, ciężkie powieki, dres z trzema paskami i flanelowa koszula pod spodem.
+// =============================================================================================
+const AS = {
+  hat: '#2f6a5a', hatD: '#1e4a3e', hatL: '#4a8a76', hatS: '#e8c34a',
+  hair: '#7a5a36', hairD: '#553c22', hairL: '#a07a4a',
+  skin: '#efbf9c', skinD: '#d39672', skinL: '#ffdcc2', nose: '#e0675a', cheek: 'rgba(225,90,80,0.38)',
+  beard: '#6a4c2c', beardD: '#4a3420',
+  track: '#2c3c78', trackD: '#1c285a', trackL: '#4a5ea0', stripe: '#f2f2ea',
+  flannel: '#b8402e', flannelD: '#7a2a1e', iris: '#6a8a3a',
+};
+function asher(g, mood) {
+  background(g, '#4a3460', '#1a1024', '#e0b0ff');
+  // dres: kurtka ze stójką, trzy paski na ramionach
+  const body = [[5, 104], [8, 88], [20, 80], [36, 76], [50, 76], [64, 76], [80, 80], [92, 88], [95, 104]];
+  shape(g, body, AS.track, { lw: 1.2 });
+  inside(g, body, () => {
+    ell(g, 18, 98, 14, 18, AS.trackD, null); ell(g, 74, 86, 10, 6, AS.trackL, null);
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) stroke(g, [[50 + s * (26 + i * 3.2), 79], [50 + s * (36 + i * 3.4), 104]], AS.stripe, 1.3);
+    // plamy po piwie
+    ell(g, 64, 97, 3.4, 2.2, 'rgba(200,160,60,0.45)', null); ell(g, 30, 92, 2.2, 1.6, 'rgba(200,160,60,0.4)', null);
+  });
+  // flanelowa koszula w kratę pod rozpiętym dresem
+  const sh = [[38, 76], [50, 80], [62, 76], [58, 104], [42, 104]];
+  shape(g, sh, AS.flannel, { lw: 1 });
+  inside(g, sh, () => { for (let x = 36; x < 64; x += 4) { g.fillStyle = AS.flannelD; g.fillRect(x, 74, 1.4, 32); } for (let y = 78; y < 104; y += 4) { g.fillStyle = 'rgba(40,10,10,0.4)'; g.fillRect(34, y, 32, 1.2); } });
+  // zamek i stójka
+  stroke(g, [[38.5, 76], [43, 104]], '#c8c8c8', 0.9); stroke(g, [[61.5, 76], [57, 104]], '#c8c8c8', 0.9);
+  shape(g, [[35, 74], [41, 72], [44, 82], [38, 84]], AS.trackL, { lw: 0.9 });
+  shape(g, [[65, 74], [59, 72], [56, 82], [62, 84]], AS.track, { lw: 0.9 });
+  // szyja
+  shape(g, [[42, 62], [58, 62], [59, 76], [41, 76]], AS.skinD, { lw: 1 });
+  // uszy
+  for (const s of [-1, 1]) { const x = 50 + s * 21; shape(g, [[x, 40], [x + s * 4, 42], [x + s * 4.2, 50], [x + s * 0.8, 53]], AS.skin, { lw: 1 }); ell(g, x + s * 2.2, 46, 1, 2.4, AS.skinD, null); }
+  // twarz: okrągła, opuchnięta
+  const face = [[50, 20], [62, 22], [69, 31], [71, 43], [69, 55], [63, 64], [56, 70], [50, 71], [44, 70], [37, 64], [31, 55], [29, 43], [31, 31], [38, 22]];
+  shape(g, face, AS.skin, { lw: 1.3 });
+  inside(g, face, () => {
+    ell(g, 30, 48, 7, 24, AS.skinD, null); ell(g, 64, 40, 5, 9, AS.skinL, null);
+    ell(g, 50, 30, 22, 4, 'rgba(90,50,30,0.3)', null);
+    // worki pod oczami
+    for (const x of [41, 59]) stroke(g, [[x - 4, 47.6], [x, 49], [x + 4, 47.6]], 'rgba(120,70,90,0.55)', 0.8);
+  });
+  // rumieńce i czerwony nos
+  blush(g, 37, 51, 0.5); blush(g, 63, 51, 0.5);
+  const nose = [[50, 41], [53.8, 47], [53.4, 51.6], [50, 53], [46.6, 51.6], [46.2, 47]];
+  shape(g, nose, AS.nose, { lw: 1 });
+  ell(g, 51.6, 46.6, 1.2, 1.6, '#ffb0a0', null);
+  // zarost: broda z kępkami, wąsy
+  const beard = [[31, 50], [35, 61], [43, 69], [50, 71.4], [57, 69], [65, 61], [69, 50], [66, 58], [60, 63], [56, 61.4], [50, 60.4], [44, 61.4], [40, 63], [34, 58]];
+  g.globalAlpha = 0.92; shape(g, beard, AS.beard, { lw: 0.9 }); g.globalAlpha = 1;
+  inside(g, beard, () => { const r = rng(7); for (let i = 0; i < 70; i++) { const x = 30 + r() * 40, y = 50 + r() * 22; stroke(g, [[x, y], [x + (r() - 0.5) * 1.6, y + 1.4]], r() < 0.5 ? AS.beardD : AS.hairL, 0.45); } });
+  // kropki zarostu na policzkach
+  { const r = rng(11); g.fillStyle = 'rgba(90,60,30,0.5)'; for (let i = 0; i < 40; i++) { const a = r() * Math.PI, rad = 15 + r() * 4; g.fillRect(50 + Math.cos(a) * rad, 50 + Math.sin(a) * rad * 0.55, 0.5, 0.5); } }
+  const M = {
+    normal: { e: { open: 0.75, iris: AS.iris, look: [0.4, 0.4], lid: AS.skinD, lidH: 3.2 }, b: { tilt: -0.6, arch: 1.6 }, m: 'smirk', hic: true },
+    happy: { e: { shape: 'happy' }, b: { tilt: -0.6, arch: 2 }, m: 'grin', hic: true },
+    shock: { e: { shape: 'wide', iris: AS.iris, h: 3.6 }, b: { tilt: -1.2, arch: 2.8 }, m: 'open' },
+    sleep: { e: { shape: 'closed' }, b: { tilt: -0.4, arch: 0.8 }, m: 'open', zz: true },
+    sad: { e: { open: 0.6, iris: AS.iris, shape: 'sad', look: [0, 0.7], lid: AS.skinD, lidH: 2.2 }, b: { tilt: -1.8, arch: 1.4 }, m: 'wavy', tear: true },
+    serious: { e: { open: 0.95, iris: AS.iris }, b: { tilt: 1.2, arch: 0.4 }, m: 'flat' },
+    drunk: { e: { shape: 'spiral' }, b: { tilt: -1, arch: 1.8 }, m: 'grin', hic: true },
+  }[mood] || {};
+  eye(g, 41, 43.5, -1, { ...M.e, w: 4.8, h: 3.3 });
+  eye(g, 59, 43.5, 1, { ...M.e, w: 4.8, h: 3.3 });
+  brow(g, 41, 36.6, -1, { ...M.b, col: AS.hairD, w: 5.4, lw: 2.2 });
+  brow(g, 59, 36.6, 1, { ...M.b, col: AS.hairD, w: 5.4, lw: 2.2 });
+  // wąsy nad ustami
+  const ms = [[41.4, 58.6], [45, 55.4], [50, 56], [55, 55.4], [58.6, 58.6], [54, 57.8], [50, 58], [46, 57.8]];
+  shape(g, ms, AS.beard, { lw: 0.9 });
+  mouth(g, 50, 61.2, M.m, { w: 4.8 });
+  if (M.tear) { sweat(g, 37, 50); }
+  // rozczochrane włosy wystające spod czapki
+  const tufts = [[28, 44], [24, 36], [27, 30], [23, 24], [30, 26], [33, 33], [67, 33], [70, 26], [77, 24], [73, 30], [76, 37], [72, 44], [69, 38], [31, 38]];
+  shape(g, [[28, 44], [24, 36], [27, 30], [23, 24], [33, 30], [34, 40]], AS.hair, { lw: 1 });
+  shape(g, [[72, 44], [76, 36], [73, 30], [77, 24], [67, 30], [66, 40]], AS.hair, { lw: 1 });
+  void tufts;
+  for (const [a, b] of [[[36, 31], [33, 39]], [[42, 31], [41, 37]], [[58, 31], [59, 37]], [[64, 31], [67, 38]]]) shape(g, [a, [a[0] + 3, a[1]], b], AS.hair, { lw: 0.9 });
+  // czapka-krasnal z wywiniętym brzegiem i pomponem
+  const hat = [[27, 34], [28, 20], [36, 9], [48, 4], [60, 5], [70, 11], [74, 22], [73, 34]];
+  shape(g, hat, AS.hat, { lw: 1.2 });
+  inside(g, hat, () => { for (let x = 24; x < 78; x += 3) stroke(g, [[x, 2], [x, 34]], AS.hatD, 0.6); ell(g, 40, 12, 10, 4, AS.hatL, null); g.fillStyle = AS.hatS; g.fillRect(20, 20, 60, 2.6); });
+  shape(g, [[26, 36], [27, 29], [50, 27], [73, 29], [74, 36], [50, 34.6]], AS.hatD, { lw: 1.1 });
+  inside(g, [[26, 36], [27, 29], [50, 27], [73, 29], [74, 36], [50, 34.6]], () => { for (let x = 24; x < 78; x += 2.4) stroke(g, [[x, 27], [x, 37]], AS.hat, 0.6); });
+  ell(g, 60, 3, 5, 4, AS.hatS, OL, 1);
+  if (M.hic) { g.fillStyle = '#ffffff'; g.font = 'bold 6px sans-serif'; g.strokeStyle = OL; g.lineWidth = 1.4; g.strokeText('hik!', 76, 56); g.fillText('hik!', 76, 56); for (const [x, y, r] of [[80, 46, 1.6], [84, 40, 2.2], [79, 34, 1.2]]) ell(g, x, y, r, r, 'rgba(230,240,255,0.7)', '#8aa0c0', 0.5); }
+  if (M.zz) { g.font = 'bold 8px sans-serif'; g.fillStyle = '#cfe0ff'; g.strokeStyle = OL; g.lineWidth = 1.4; for (const [t, x, y] of [['Z', 76, 30], ['z', 84, 20], ['z', 90, 12]]) { g.strokeText(t, x, y); g.fillText(t, x, y); } }
+}
+
+// =============================================================================================
+// ZBYSZEK: zmutowany pomidor. Ogromny, popękany owoc z paszczą, liściasta korona, pnącza-żyły.
+// =============================================================================================
+function zbyszek(g, mood) {
+  background(g, '#1e3a18', '#060c04', '#9aff6a');
+  const hurt = mood === 'hurt', roar = mood === 'roar';
+  // pnącza w tle
+  for (const [a, b, c2] of [[[0, 70], [20, 60], [8, 30]], [[100, 80], [82, 62], [96, 28]], [[10, 104], [26, 86], [14, 70]], [[92, 104], [74, 88], [88, 72]]]) { stroke(g, [a, b, c2], '#1e4a16', 5); stroke(g, [a, b, c2], '#3e8a2a', 2.4); }
+  // owoc
+  const fruit = [[50, 16], [66, 18], [80, 28], [88, 46], [86, 66], [76, 84], [60, 94], [40, 94], [24, 84], [14, 66], [12, 46], [20, 28], [34, 18]];
+  shape(g, fruit, hurt ? '#a05a2a' : '#d63a26', { lw: 1.6 });
+  inside(g, fruit, () => {
+    ell(g, 70, 70, 26, 30, hurt ? '#6a3a1a' : '#9a1e14', null);
+    ell(g, 34, 34, 14, 10, hurt ? '#c0804a' : '#ff6a4a', null);
+    ell(g, 30, 30, 6, 4, hurt ? '#e0b080' : '#ffb8a0', null);
+    // bruzdy owocu
+    for (const x of [30, 50, 70]) stroke(g, [[x, 18], [x + (x - 50) * 0.3, 56], [x, 94]], hurt ? 'rgba(60,30,10,0.5)' : 'rgba(110,10,10,0.5)', 1.2);
+    // pęknięcia i żyły
+    for (const p of [[[20, 50], [26, 54], [24, 60], [30, 64]], [[78, 40], [72, 44], [76, 50]], [[60, 22], [58, 28], [63, 31]]]) stroke(g, p, '#5a0a0a', 0.8);
+    for (const p of [[[14, 60], [24, 62], [30, 70], [28, 80]], [[86, 56], [78, 60], [74, 70]]]) stroke(g, p, '#3e8a2a', 1.4);
+    if (hurt) { g.fillStyle = 'rgba(40,20,0,0.35)'; for (let i = 0; i < 16; i++) ell(g, 20 + (i * 37) % 60, 30 + (i * 23) % 55, 3, 2, 'rgba(60,30,10,0.35)', null); }
+  });
+  // oczy: świecące szparki
+  for (const s of [-1, 1]) {
+    const x = 50 + s * 15, y = 44;
+    const eyeP = hurt ? [[x - 7, y - 1], [x + 7, y - 1], [x + 6, y + 2], [x - 6, y + 2]] : [[x - 8 * s, y - 4], [x + 7 * s, y + 1], [x + 5 * s, y + 5], [x - 7 * s, y + 2]];
+    shape(g, eyeP, '#1a0a04', { lw: 1 });
+    inside(g, eyeP, () => { ell(g, x, y + 1, 5, 3, hurt ? '#8a8a40' : '#ffe84a', null); ell(g, x, y + 1, 1.6, 2.6, '#1a0a04', null); });
+    if (!hurt) { g.globalAlpha = 0.35; ell(g, x, y + 1, 10, 7, '#ffe84a', null); g.globalAlpha = 1; }
+    stroke(g, [[x - 9 * s, y - 8], [x + 8 * s, y - 2]], '#3a0a04', 2.6);
+  }
+  // paszcza
+  const open = roar ? 16 : hurt ? 4 : 9;
+  const maw = [[24, 62], [36, 60], [50, 61], [64, 60], [76, 62], [70, 66 + open], [50, 70 + open], [30, 66 + open]];
+  shape(g, maw, '#2a0606', { lw: 1.4 });
+  inside(g, maw, () => {
+    ell(g, 50, 70 + open, 18, 6, '#8a1a2a', null);
+    // zęby: krzywe, żółtawe
+    for (let i = 0; i < 9; i++) { const x = 27 + i * 5.8; shape(g, [[x - 2.4, 60], [x + 2.4, 60], [x + 0.2, 66 + (i % 2) * 2]], '#f0e6b8', { line: '#6a5a30', lw: 0.5 }); }
+    for (let i = 0; i < 8; i++) { const x = 30 + i * 5.8; shape(g, [[x - 2.2, 72 + open], [x + 2.2, 72 + open], [x, 66 + open - (i % 2) * 2]], '#e6d8a0', { line: '#6a5a30', lw: 0.5 }); }
+  });
+  if (roar || mood === 'normal') for (const x of [34, 58, 66]) { stroke(g, [[x, 66 + open], [x + 0.6, 74 + open], [x, 80 + open]], 'rgba(200,230,150,0.8)', 1.2); }
+  // korona z liści (szypułka)
+  const crown = [[50, 18], [40, 4], [44, 16], [28, 8], [38, 20], [24, 22], [40, 24], [50, 22], [60, 24], [76, 22], [62, 20], [72, 8], [56, 16], [60, 4]];
+  shape(g, crown, hurt ? '#6a6a2a' : '#3e8a2a', { lw: 1.2 });
+  inside(g, crown, () => { stroke(g, [[34, 12], [44, 20]], '#1e4a16', 0.8); stroke(g, [[66, 12], [56, 20]], '#1e4a16', 0.8); });
+  shape(g, [[47, 18], [53, 18], [52, 6], [48, 6]], '#2e6a1e', { lw: 1 });
+  if (roar) { g.globalAlpha = 0.55; for (let i = 0; i < 6; i++) stroke(g, [[8 + i * 2, 60 + i * 4], [2 + i * 2, 62 + i * 4]], '#ffffff', 1); for (let i = 0; i < 6; i++) stroke(g, [[92 - i * 2, 60 + i * 4], [98 - i * 2, 62 + i * 4]], '#ffffff', 1); g.globalAlpha = 1; }
+}
+
+// =============================================================================================
+const DRAW = { blazer, ryuki, rudy, asher, zbyszek };
 
 /** Portret: nazwa 'blazer', 'blazer_happy', 'ryuki_angry', 'rudy_hurt'… */
 export function buildPortrait(name) {
@@ -399,5 +555,8 @@ export function buildPortrait(name) {
 export const PORTRAITS = [
   'blazer', 'blazer_happy', 'blazer_shock', 'blazer_scared', 'blazer_sly', 'blazer_sad', 'blazer_hungry', 'blazer_eat', 'blazer_sleep',
   'ryuki', 'ryuki_calm', 'ryuki_sus', 'ryuki_angry', 'ryuki_furious', 'ryuki_evil',
-  'rudy', 'rudy_happy', 'rudy_shock', 'rudy_hurt', 'rudy_angry',
+  'ryuki_scared', 'ryuki_slime',
+  'rudy', 'rudy_happy', 'rudy_shock', 'rudy_hurt', 'rudy_angry', 'rudy_scared', 'rudy_sad', 'rudy_serious',
+  'asher', 'asher_happy', 'asher_shock', 'asher_sleep', 'asher_sad', 'asher_serious', 'asher_drunk',
+  'zbyszek', 'zbyszek_roar', 'zbyszek_hurt',
 ];

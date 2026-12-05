@@ -201,7 +201,7 @@ export class World {
     for (const o of this.overlays) o(g, cx, cy, viewW, viewH);
     // cienie i postacie (sortowanie po wysokości na ekranie)
     const list = this.actors.filter((a) => a.visible && (a.sheet || a.img));
-    list.sort((a, b) => a.ry - b.ry || a.uid - b.uid);
+    list.sort((a, b) => (a.ry + (a.z || 0)) - (b.ry + (b.z || 0)) || a.uid - b.uid);
     const below = list.filter((a) => a.priority === 'below'), same = list.filter((a) => a.priority !== 'below');
     for (const a of below) this.drawActor(g, a, cx, cy);
     for (const a of same) if (a.shadow) {

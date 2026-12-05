@@ -536,10 +536,11 @@ async function rudyScene(g) {
   g.world.camTarget = { rx: 11 * T, ry: 8 * T };
   g.world.updateCamera(g.viewW, g.viewH, true);
   const rudy = g.actor('rudy');
-  rudy.visible = true; rudy.setPos(26, 10); rudy.dir = DIR.left; rudy.speed = 2.2;
+  rudy.visible = true; rudy.setPos(26, 10); rudy.dir = DIR.left; rudy.speed = 2.2; rudy.through = true;
   await g.fadeIn(30);
   g.sound.music('osiedle');
   await g.move(rudy, 'l l l l l l l l l l l l l l');
+  rudy.through = false;
   await g.say('Blazer', 'blazer_shock', 'To Rudy!');
   await g.note('Rudy. Kolega Blazera z podstawówki. Nikt nie pamięta, dlaczego wszyscy mówią na niego „Rudy”. Nie jest rudy. Nigdy nie był.');
   rudy.dir = DIR.down;
@@ -558,25 +559,32 @@ async function rudyScene(g) {
   g.sound.sfx('slam');
   await g.fadeIn(8);
   g.label(p, 'HOT-DOOOG!', 1.4, '#ffe066');
-  p.forced = true; p.speed = 8;
+  p.forced = true; p.speed = 8; p.through = true;
   await g.move(p, 'd d d d r r r r r');
   rudy.dir = DIR.left;
   g.sound.sfx('alert');
-  await g.balloon(rudy, 'alert');
-  // rzut ciałem
+  g.balloon(rudy, 'alert', false);
+  // rzut ciałem: Blazer leci dwa kafelki i ląduje całym ciężarem prosto na Rudym
   g.sound.sfx('whoosh');
-  p.pose = 'diveR'; p.through = true;
-  g.jump(p, 9, 16);
-  await g.move(p, 'r');
-  g.sound.sfx('thud'); g.shake(7, 28); g.flash('rgba(255,255,255,0.8)', 10);
-  rudy.through = true; rudy.speed = 9; rudy.pose = 'down';
+  p.pose = 'diveR'; p.z = 2; p.speed = 7;
+  g.jump(p, 10, 22);
+  await g.move(p, 'r r');
+  rudy.balloon = null;
+  g.sound.sfx('thud'); g.shake(8, 30); g.flash('rgba(255,255,255,0.8)', 10);
+  rudy.pose = 'down'; rudy.label = null;
+  // Rudy przewraca się pod ciężarem, Blazer zostaje na nim; obaj sapią
+  for (let i = 0; i < 3; i++) { p.bob = 1; await g.wait(5); p.bob = 0; await g.wait(5); }
   const hd = new Actor({ id: 'hotdog', x: rudy.x, y: rudy.y, img: g.art.obj('hotdog'), solid: false, through: true, shadow: false });
+  hd.z = 4;
   g.world.actors.push(hd);
-  await g.move(rudy, 'r');
-  rudy.label = null;
-  const cap = new Actor({ id: 'kaszkiet', x: rudy.x + 1, y: rudy.y, img: rudy.sheet.poses.cap, solid: false, through: true, shadow: false });
+  const cap = new Actor({ id: 'kaszkiet', x: rudy.x, y: rudy.y, img: rudy.sheet.poses.cap, solid: false, through: true, shadow: false });
   g.world.actors.push(cap);
-  p.pose = null; p.through = false; p.dir = DIR.right;
+  cap.speed = 4; g.jump(cap, 8, 16); g.move(cap, 'r', { wait: false });
+  await g.say('Rudy', 'rudy_shock', 'UUUFF!!! Blazer?! Zejdź ze mnie, ważysz tyle co lodówka!');
+  // Blazer zsuwa się z Rudego na chodnik obok
+  p.pose = null; p.z = 0; p.speed = 4; p.dir = DIR.right;
+  await g.move(p, 'l');
+  p.dir = DIR.right; p.through = false;
   g.sound.music(null);
   // hot-dog szybuje w powietrzu prosto w ręce Blazera
   hd.speed = 3;
@@ -644,6 +652,7 @@ async function rudyScene(g) {
   g.flag('noSave', false);
   g.flag('chapter1Done', true);
   g.saveGame(true);
+  g.unlock(2);
   g.credits([
     { text: 'KONIEC ROZDZIAŁU 1', size: 1.5, col: '#ffe8a3', gap: 2.4 },
     { text: 'Sprawa końcówki od konewki', size: 1, col: '#c9d3f2', gap: 3 },
@@ -656,6 +665,6 @@ async function rudyScene(g) {
     { text: 'Rudy – elegancki kolega, wcale nie rudy', size: 0.9, bold: false },
     { text: 'Zbyszek – pomidor (jeszcze bez pomidorów)', size: 0.9, bold: false },
     { text: 'Mruczek – kot nie wiadomo czyj', size: 0.9, bold: false, gap: 3 },
-    { text: 'Dziękujemy za grę!', size: 1.1, col: '#ffe8a3' },
-  ]);
+    { text: 'Ciąg dalszy nastąpi…', size: 1.1, col: '#ffe8a3' },
+  ], () => g.startChapter(2));
 }
