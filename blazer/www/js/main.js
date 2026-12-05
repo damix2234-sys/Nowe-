@@ -9,4 +9,4 @@ import * as S2 from './game/story2.js';
 const STORY = { ...S1, ...S2, retry: (g) => (g.flag('fight') ? S2.retryFight(g) : S1.retry(g)) };
 const game = new Game(document.getElementById('screen'), { art: new Art(), data: DATA, maps: MAPS, story: STORY });
 window.__game = game;
-game.start();
+game.art.load().then(() => game.start());

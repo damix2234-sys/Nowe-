@@ -213,8 +213,8 @@ export class World {
     if (sw > 0 && sh > 0) g.drawImage(m.upper.c, sx, sy, sw, sh, sx - cx, sy - cy, sw, sh);
     // dymki i napisy nad postaciami
     for (const a of list) {
-      if (a.balloon) this.game.art.drawBalloon(g, a.balloon, Math.round(a.rx - cx + T / 2), Math.round(a.ry - cy - (a.sheet ? 18 : 4) - a.jump));
-      if (a.label) this.game.art.drawLabel(g, a.label, Math.round(a.rx - cx + T / 2), Math.round(a.ry - cy - (a.sheet ? 20 : 6) - a.jump));
+      if (a.balloon) this.game.art.drawBalloon(g, a.balloon, Math.round(a.rx - cx + T / 2), Math.round(a.ry - cy - (a.sheet ? (a.sheet.dh || 32) - 14 : 4) - a.jump));
+      if (a.label) this.game.art.drawLabel(g, a.label, Math.round(a.rx - cx + T / 2), Math.round(a.ry - cy - (a.sheet ? (a.sheet.dh || 32) - 12 : 6) - a.jump));
     }
   }
 
@@ -224,12 +224,18 @@ export class World {
     if (op < 1) g.globalAlpha = op;
     if (a.sheet && a.pose && a.sheet.poses && a.sheet.poses[a.pose]) {
       const P = a.sheet.poses[a.pose];
-      g.drawImage(P.c, Math.round(a.rx - cx + P.ox), Math.round(a.ry - cy + P.oy - a.jump));
+      if (P.k) {
+        g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+        g.drawImage(P.c, Math.round(a.rx - cx + P.ox), Math.round(a.ry - cy + P.oy - a.jump), P.c.width / P.k, P.c.height / P.k);
+        g.imageSmoothingEnabled = false;
+      } else g.drawImage(P.c, Math.round(a.rx - cx + P.ox), Math.round(a.ry - cy + P.oy - a.jump));
     } else if (a.sheet) {
-      const S = a.sheet, fw = S.fw, fh = S.fh;
+      const S = a.sheet, fw = S.fw, fh = S.fh, dw = S.dw || fw, dh = S.dh || fh;
       const col = a.pattern, row = a.dir;
-      const x = Math.round(a.rx - cx + T / 2 - fw / 2), y = Math.round(a.ry - cy + T - fh - a.jump + (a.bob || 0));
-      g.drawImage(S.c, col * fw, row * fh, fw, fh, x, y, fw, fh);
+      const x = Math.round(a.rx - cx + T / 2 - dw / 2), y = Math.round(a.ry - cy + T - dh - a.jump + (a.bob || 0));
+      if (S.k) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; }
+      g.drawImage(S.c, col * fw, row * fh, fw, fh, x, y, dw, dh);
+      if (S.k) g.imageSmoothingEnabled = false;
     } else if (a.img) {
       const I = a.img;
       const fr = I.frames ? (Math.floor(this.time * (I.fps || 4)) % I.frames) : (a.imgFrame || 0);

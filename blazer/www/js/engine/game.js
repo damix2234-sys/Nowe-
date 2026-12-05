@@ -54,7 +54,10 @@ export class Game {
     this.viewW = Math.ceil(W / this.S); this.viewH = Math.ceil(H / this.S);
     this.u = Math.max(1, Math.min(H / 360, W / 560));
     if (!this.wc) { this.wc = document.createElement('canvas'); this.wg = this.wc.getContext('2d'); }
-    this.wc.width = this.viewW; this.wc.height = this.viewH;
+    // świat rysowany w pełnej rozdzielczości ekranu (skala S): kafelki zostają ostre, a postacie HD
+    // zachowują wszystkie szczegóły
+    this.wc.width = this.viewW * this.S; this.wc.height = this.viewH * this.S;
+    this.wg.setTransform(this.S, 0, 0, this.S, 0, 0);
     this.wg.imageSmoothingEnabled = false;
     document.getElementById('rotate').classList.toggle('on', window.innerHeight > window.innerWidth);
     if (this.world.map) this.world.updateCamera(this.viewW, this.viewH, true);

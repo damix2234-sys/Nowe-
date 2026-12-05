@@ -47,6 +47,18 @@ Zbyszek wielkości Hulka zjada Ryukiego. Rudy ucieka i budzi na ławce w parku w
 Nowa grafika: Asher (postać i portret), Zbyszek-mutant (6 klatek), piwnica, dom Ryukiego, zrujnowany dom
 (podgląd: `tools/objs.html`).
 
+## Grafika HD (import gotowych obrazków)
+
+Postać może mieć grafikę z pliku PNG zamiast rysowanej w kodzie (na razie: Blazer). Źródła leżą w `assets_src/`,
+a `tools/hd_import.py` wycina zielone tło, wyrównuje klatki do stóp i zapisuje do `www/img/`:
+
+    python3 tools/hd_import.py sheet assets_src/blazer_sheet_src.png www/img/blazer_walk.png
+    python3 tools/hd_import.py face  assets_src/blazer_portrait_src.png www/img/blazer_face.png
+
+Arkusz: 3 klatki (stoi, krok, krok) x 4 kierunki (dół, lewo, prawo, góra) na jednolitym zielonym tle.
+Pozy do scenek (sen, rzut, nokaut, krzesło, hot-dog) silnik buduje z tych klatek (`www/js/art/hd.js`).
+Świat jest rysowany w pełnej rozdzielczości ekranu, więc szczegóły postaci HD nie giną.
+
 ## Sterowanie
 
 | | Telefon | Klawiatura |
