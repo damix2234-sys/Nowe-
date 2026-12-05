@@ -1,0 +1,66 @@
+name: Blazer APK
+
+# Osobna gra „Blazer” (folder blazer/): budowana tylko przy zmianach w jej plikach.
+on:
+  push:
+    paths:
+      - 'blazer/**'
+      - '.github/workflows/blazer-apk.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: blazer
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: blazer/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Android SDK (platforma 36)
+        run: |
+          SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" --install "platforms;android-36" > /dev/null
+
+      - name: Instalacja zależności
+        run: npm ci
+
+      - name: Test logiki gry (mapy, drogi, pościg)
+        run: node tools/logic-test.mjs
+
+      - name: Numer wersji (nazwa z package.json, numer kompilacji z GitHub)
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          sed -i "s/versionCode [0-9]*/versionCode ${GITHUB_RUN_NUMBER}/; s/versionName \"[^\"]*\"/versionName \"${VER}\"/" android/app/build.gradle
+          grep -n "versionCode\|versionName" android/app/build.gradle
+
+      - name: Synchronizacja Capacitor
+        run: npx cap sync android
+
+      - name: Budowanie APK (debug)
+        working-directory: blazer/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Zmiana nazwy pliku
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk blazer-debug.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blazer-apk
+          path: blazer/blazer-debug.apk
+          retention-days: 30

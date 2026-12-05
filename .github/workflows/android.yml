@@ -4,6 +4,8 @@ on:
   push:
     paths-ignore:
       - '**.md'
+      - 'blazer/**'
+      - '.github/workflows/blazer-apk.yml'
   workflow_dispatch:
 
 jobs:

@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#556;}canvas{image-rendering:pixelated;display:block}</style></head><body>
+<script type="module">
+import { buildSheet, buildFace } from '../www/js/art/chars.js';
+const q = new URLSearchParams(location.search);
+const Z = +(q.get('z') || 6);
+const out = document.createElement('canvas');
+const sheets = ['blazer', 'ryuki', 'cat'].map(buildSheet);
+const faces = ['blazer', 'blazer_happy', 'blazer_shock', 'blazer_scared', 'blazer_sly', 'blazer_sad', 'ryuki', 'ryuki_calm', 'ryuki_sus', 'ryuki_angry', 'ryuki_furious'].map(buildFace);
+out.width = 3 * 72 * Z + 40; out.height = 128 * Z + 48 * 2 * 3 + 30;
+const g = out.getContext('2d'); g.imageSmoothingEnabled = false;
+g.fillStyle = '#6a8f4a'; g.fillRect(0, 0, out.width, 128 * Z);
+sheets.forEach((s, i) => g.drawImage(s.c, i * (72 * Z + 20), 0, 72 * Z, 128 * Z));
+faces.forEach((f, i) => g.drawImage(f, (i % 6) * 100, 128 * Z + 10 + Math.floor(i / 6) * 100, 96, 96));
+document.body.appendChild(out);
+window.__ready = true;
+</script></body></html>

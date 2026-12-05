@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body>
+<script type="module">
+// Ikona aplikacji (twarz Blazera) i ekran startowy (logo) do zapisania jako PNG.
+import { buildFace, drawLogo } from '../www/js/art/chars.js';
+const face = buildFace('blazer_happy', { withBg: false });
+const faceBg = buildFace('blazer_happy');
+const out = {};
+out.face = face.toDataURL('image/png');
+out.faceBg = faceBg.toDataURL('image/png');
+for (const [name, w, h] of [['land', 1920, 1280], ['port', 1280, 1920]]) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+  const gr = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, Math.max(w, h) * 0.7);
+  gr.addColorStop(0, '#1b2440'); gr.addColorStop(1, '#05060c');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  drawLogo(g, w / 2, h * 0.45, Math.min(w, h) * 0.16, 0);
+  g.font = `bold ${Math.round(Math.min(w, h) * 0.045)}px sans-serif`; g.textAlign = 'center'; g.fillStyle = '#ffe8a3';
+  g.fillText('Sprawa końcówki od konewki', w / 2, h * 0.45 + Math.min(w, h) * 0.17);
+  out[name] = c.toDataURL('image/png');
+}
+window.__out = out; window.__ready = true;
+</script></body></html>
