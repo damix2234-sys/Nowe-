@@ -73,8 +73,10 @@ def sheet(src, dst, scale=None):
 def face(src, dst, size=512):
     rgba = Image.fromarray(key(Image.open(src)))
     w, h = rgba.size
-    s = min(w, h)
-    rgba = rgba.crop(((w - s) // 2, 0, (w - s) // 2 + s, s)).resize((size, size), Image.LANCZOS)
+    # kadr głowa + ramiona (80% boku, od góry), żeby mina była dobrze widoczna w okienku rozmowy
+    s = int(min(w, h) * 0.8)
+    x0 = (w - s) // 2
+    rgba = rgba.crop((x0, 0, x0 + s, s)).resize((size, size), Image.LANCZOS)
     # tło portretu: miękki gradient
     bg = Image.new('RGBA', (size, size))
     g = np.zeros((size, size, 4), np.uint8)

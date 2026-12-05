@@ -6,7 +6,10 @@ export const K = 6;
 export const FW = 24, FH = 36;
 
 const FILES = {
-  blazer: { walk: 'img/blazer_walk.png', face: 'img/blazer_face.png' },
+  blazer: {
+    walk: 'img/blazer_walk.png', face: 'img/blazer_face.png',
+    ...Object.fromEntries(['happy', 'shock', 'scared', 'sly', 'sad', 'hungry', 'eat', 'sleep'].map((m) => ['face_' + m, `img/blazer_face_${m}.png`])),
+  },
 };
 const IMG = {};
 
@@ -30,7 +33,13 @@ export async function loadHD() {
 }
 
 export function hasHDSheet(name) { return !!(IMG[name] && IMG[name].walk); }
-export function hdFace(name) { const who = name.split('_')[0]; return (IMG[who] && IMG[who].face) || null; }
+/** Portret HD: 'blazer' albo 'blazer_happy' itd.; brak miny = portret podstawowy. */
+export function hdFace(name) {
+  const [who, mood] = name.split('_');
+  const I = IMG[who];
+  if (!I) return null;
+  return (mood && I['face_' + mood]) || I.face || null;
+}
 
 function canvas(w, h) {
   const c = document.createElement('canvas');
