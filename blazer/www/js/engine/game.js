@@ -268,6 +268,8 @@ export class Game {
 
   fadeOut(frames = 20, color = '#000') { this.fade.color = color; this.fade.target = 1; this.fade.speed = 1 / frames; return this.waitFor(() => this.fade.a >= 1); }
   fadeIn(frames = 20) { this.fade.target = 0; this.fade.speed = 1 / frames; return this.waitFor(() => this.fade.a <= 0); }
+  /** Płynna zmiana liczby obj[key] do wartości to w ciągu frames klatek. */
+  tween(obj, key, to, frames) { const from = obj[key]; let k = 0; return this.waitFor(() => { k++; obj[key] = from + (to - from) * Math.min(1, k / frames); return k >= frames; }); }
   flash(color = 'rgba(255,255,255,0.8)', frames = 12) { this.flashFx = { color, t: frames, max: frames }; }
   shake(power = 3, frames = 20) { this.shakeFx = { power, t: frames, max: frames }; }
   toast(text, dur = 150) { this.toasts.push({ text, t: 0, dur }); }
@@ -332,6 +334,7 @@ export class Game {
     if (!s) return this.newGame();
     this.state = { ...this.newState(), ...s };
     this.mapCache = {};
+    this.tint = this.state.flags.afternoon && !this.state.flags.chapter1Done ? 'rgba(255,150,70,0.13)' : null;
     this.scene = 'map';
     this.makePlayer();
     this.fade.a = 1;
@@ -340,6 +343,7 @@ export class Game {
   }
   async newGame() {
     this.state = this.newState();
+    this.tint = null; this.fog = null; this.windowView = false;
     this.mapCache = {};
     this.scene = 'map';
     this.makePlayer();
@@ -353,6 +357,8 @@ export class Game {
   // ---------------------------------------------------------------------------------------------
   toTitle(first = false) {
     this.scene = 'title';
+    this.tint = null; this.fog = null; this.windowView = false; this.vignette = null;
+    this.world.camTarget = null;
     this.windows = []; this.waiters = []; this.busy = 0;
     this.state = this.newState();
     this.mapCache = {};
@@ -442,10 +448,16 @@ export class Game {
     const sh = this.shakeFx ? { x: (Math.random() - 0.5) * 2 * this.shakeFx.power * (this.shakeFx.t / this.shakeFx.max), y: (Math.random() - 0.5) * 2 * this.shakeFx.power * (this.shakeFx.t / this.shakeFx.max) } : { x: 0, y: 0 };
     if (this.world.map) {
       this.world.render(this.wg, this.viewW, this.viewH, sh);
+      const f = this.fog;
+      if (f && f.blur > 0.05) G.filter = `blur(${(f.blur * this.S).toFixed(1)}px)`;
       G.drawImage(this.wc, 0, 0, this.viewW * this.S, this.viewH * this.S);
+      if (f && f.ghost > 0) { G.globalAlpha = f.ghost; G.drawImage(this.wc, Math.sin(this.frame / 14) * 5 * this.S, Math.cos(this.frame / 19) * 2 * this.S, this.viewW * this.S, this.viewH * this.S); G.globalAlpha = 1; }
+      G.filter = 'none';
     } else { G.fillStyle = '#000'; G.fillRect(0, 0, W, H); }
     if (this.tint) { G.fillStyle = this.tint; G.fillRect(0, 0, W, H); }
     if (this.vignette) this.drawVignette(G, W, H, this.vignette);
+    if (this.fog) this.drawFog(G, W, H, this.fog);
+    if (this.windowView) this.drawWindowView(G, W, H);
     if (this.scene === 'title') this.drawTitle(G, W, H, u);
     if (this.scene === 'map') this.drawHud(G, W, H, u);
     if (this.flashFx) { G.globalAlpha = this.flashFx.t / this.flashFx.max; G.fillStyle = this.flashFx.color; G.fillRect(0, 0, W, H); G.globalAlpha = 1; }
@@ -466,6 +478,41 @@ export class Game {
     gr.addColorStop(0, 'rgba(0,0,0,0)');
     gr.addColorStop(1, `rgba(${v.r || 140},0,0,${(v.a || 0.45) * (0.75 + 0.25 * pulse)})`);
     G.fillStyle = gr; G.fillRect(0, 0, W, H);
+  }
+
+  /** Zamglona ciemność (po ciosie): szara mgła i zaciskająca się ciemna obwódka. */
+  drawFog(G, W, H, f) {
+    G.fillStyle = `rgba(150,150,165,${f.haze})`; G.fillRect(0, 0, W, H);
+    const R = Math.hypot(W, H) / 2, inner = Math.max(0, (1 - f.dark) * R * 0.75), outer = inner + R * 0.45 * (1 - f.dark * 0.6) + 1;
+    const gr = G.createRadialGradient(W / 2, H / 2, inner, W / 2, H / 2, outer);
+    gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${Math.min(1, 0.6 + f.dark)})`);
+    G.fillStyle = gr; G.fillRect(0, 0, W, H);
+    if (f.dark >= 0.999) { G.fillStyle = '#000'; G.fillRect(0, 0, W, H); }
+  }
+
+  /** Widok przez okno: rama, szczebel, firanki, odbicie w szybie. */
+  drawWindowView(G, W, H) {
+    const b = Math.round(Math.min(W, H) * 0.06);
+    G.fillStyle = 'rgba(150,200,230,0.08)'; G.fillRect(0, 0, W, H);
+    const gl = G.createLinearGradient(0, 0, W, H);
+    gl.addColorStop(0.2, 'rgba(255,255,255,0)'); gl.addColorStop(0.3, 'rgba(255,255,255,0.12)'); gl.addColorStop(0.36, 'rgba(255,255,255,0)');
+    G.fillStyle = gl; G.fillRect(0, 0, W, H);
+    // firanki
+    for (const side of [0, 1]) {
+      const cw = W * 0.16, x0 = side ? W - cw : 0;
+      const cg = G.createLinearGradient(x0, 0, x0 + cw, 0);
+      cg.addColorStop(side ? 1 : 0, 'rgba(225,215,180,0.95)'); cg.addColorStop(side ? 0 : 1, 'rgba(225,215,180,0.35)');
+      G.fillStyle = cg; G.fillRect(x0, 0, cw, H);
+      G.fillStyle = 'rgba(160,140,100,0.35)';
+      for (let i = 0; i < 6; i++) G.fillRect(x0 + (i + 0.5) * cw / 6, 0, Math.max(2, cw / 40), H);
+    }
+    // rama okna i szczebel
+    G.fillStyle = '#e9e4d6';
+    G.fillRect(0, 0, W, b); G.fillRect(0, H - b * 1.6, W, b * 1.6); G.fillRect(0, 0, b, H); G.fillRect(W - b, 0, b, H);
+    G.fillRect(W / 2 - b / 2, 0, b, H); G.fillRect(0, H * 0.42, W, b * 0.7);
+    G.fillStyle = 'rgba(0,0,0,0.25)';
+    G.fillRect(b, b, W - 2 * b, b * 0.2); G.fillRect(b, b, b * 0.2, H - 2.6 * b);
+    G.fillStyle = '#c9c0a8'; G.fillRect(0, H - b * 1.6, W, b * 0.3);
   }
 
   drawHud(G, W, H, u) {

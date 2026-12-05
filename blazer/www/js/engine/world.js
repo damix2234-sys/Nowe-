@@ -222,7 +222,10 @@ export class World {
     const op = a.opacity;
     if (op <= 0) return;
     if (op < 1) g.globalAlpha = op;
-    if (a.sheet) {
+    if (a.sheet && a.pose && a.sheet.poses && a.sheet.poses[a.pose]) {
+      const P = a.sheet.poses[a.pose];
+      g.drawImage(P.c, Math.round(a.rx - cx + P.ox), Math.round(a.ry - cy + P.oy - a.jump));
+    } else if (a.sheet) {
       const S = a.sheet, fw = S.fw, fh = S.fh;
       const col = a.pattern, row = a.dir;
       const x = Math.round(a.rx - cx + T / 2 - fw / 2), y = Math.round(a.ry - cy + T - fh - a.jump + (a.bob || 0));

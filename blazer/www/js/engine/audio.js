@@ -246,6 +246,13 @@ export class Sound {
       }
       case 'pop': tone(300, 1200, t, 0.08, 'sine', 0.2); break;
       case 'caught': noise(t, 0.6, 'lowpass', 2400, 0.7, 200); tone(196, 98, t, 0.6, 'sq50', 0.16); break;
+      case 'growl': { const o = ctx.createOscillator(), gg = ctx.createGain(), f = ctx.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(70, t); for (let i = 1; i < 12; i++) o.frequency.linearRampToValueAtTime(55 + (i % 3) * 22, t + i * 0.08); f.type = 'lowpass'; f.frequency.value = 320; gg.gain.setValueAtTime(0, t); gg.gain.linearRampToValueAtTime(0.5, t + 0.15); gg.gain.linearRampToValueAtTime(0.35, t + 0.6); gg.gain.linearRampToValueAtTime(0, t + 1.0); o.connect(f); f.connect(gg); gg.connect(out); o.start(t); o.stop(t + 1.05); break; }
+      case 'chomp': noise(t, 0.07, 'bandpass', 1800, 0.35, 400); noise(t + 0.16, 0.07, 'bandpass', 1500, 0.3, 400); break;
+      case 'bonk': noise(t, 0.05, 'highpass', 2500, 0.8); tone(900, 300, t, 0.08, 'sq25', 0.3); noise(t + 0.02, 0.4, 'lowpass', 400, 0.9); tone(120, 40, t + 0.02, 0.5, 'sine', 0.9); break;
+      case 'rustle': noise(t, 0.35, 'highpass', 3000, 0.25); noise(t + 0.12, 0.25, 'highpass', 4000, 0.2); break;
+      case 'thud': noise(t, 0.25, 'lowpass', 300, 0.9); tone(70, 35, t, 0.3, 'sine', 0.9); break;
+      case 'whoosh': noise(t, 0.35, 'bandpass', 1200, 0.35, 2000); break;
+      case 'snore': { const o = ctx.createOscillator(), gg = ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(90, t); o.frequency.linearRampToValueAtTime(70, t + 0.8); gg.gain.setValueAtTime(0, t); gg.gain.linearRampToValueAtTime(0.12, t + 0.3); gg.gain.linearRampToValueAtTime(0, t + 0.9); const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500; o.connect(f); f.connect(gg); gg.connect(out); o.start(t); o.stop(t + 0.95); break; }
       case 'splash': noise(t, 0.5, 'bandpass', 2500, 0.4, 500); break;
       case 'heart': tone(70, 50, t, 0.12, 'sine', 0.5); tone(70, 50, t + 0.18, 0.12, 'sine', 0.4); break;
       case 'save': [784, 988, 1175].forEach((f, i) => tone(f, f, t + i * 0.06, 0.1, 'sq25', 0.08)); break;

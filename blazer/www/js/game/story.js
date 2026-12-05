@@ -1,7 +1,7 @@
 // Fabuła rozdziału 1 „Sprawa końcówki od konewki”: scenki, rozmowy, skradanie się po ogrodzie Ryukiego
 // (pole widzenia), kradzież końcówki, pościg (wyszukiwanie drogi), przegrana z ponowieniem i zakończenie.
 import { DIR, DX, DY } from '../engine/util.js';
-import { T } from '../engine/world.js';
+import { T, Actor } from '../engine/world.js';
 import { firstStep, visionCone } from '../engine/path.js';
 
 const player = (g) => g.world.player;
@@ -67,7 +67,7 @@ export async function lookPlant(g, ev) {
     await g.note('Zbyszek, sadzonka pomidora. Wygląda, jakby się poddał.');
     if (g.hasItem('koncowka')) await g.say('Blazer', 'blazer_happy', 'Spokojnie, Zbyszku. Mam końcówkę!');
     else await g.say('Blazer', 'blazer_sad', 'Wytrzymaj, Zbyszku. Wujek Blazer zaraz wróci z końcówką.');
-  } else await g.note('Zbyszek kwitnie. Dosłownie. Ma już trzy pomidory i własne zdanie.');
+  } else await g.note('Zbyszek. Mokry i odrobinę mniej smutny. Pomidorów brak. Na razie.');
   void ev;
 }
 
@@ -79,6 +79,7 @@ export async function takeOwnCan(g, ev) {
 
 export async function leaveHouse(g) {
   if (!g.flag('intro')) return;
+  if (g.flag('ending')) return cantLeave(g);
   await g.transfer('ulica', 5, 6, 'down', { sfx: 'door' });
 }
 
@@ -92,7 +93,7 @@ export async function enterStreet(g) {
     const p = player(g);
     p.dir = DIR.down;
     await g.say('Blazer', 'blazer', 'Ulica Lipowa. Po drugiej stronie: posiadłość Ryukiego.');
-    await g.say('Blazer', 'blazer_sly', 'Wysoki płot, japoński ogród, karpie za tysiące złotych… i ani jednego krasnala. Smutne życie.');
+    await g.say('Blazer', 'blazer_sly', 'Wysoki płot, trawnik przycięty od linijki, tuje jak wojsko w szeregu… i ani jednego krasnala. Smutne życie.');
   });
 }
 
@@ -165,8 +166,8 @@ export async function plank(g, ev) {
     g.flag('plank', true);
     await squeeze(g, p, false);
     await g.say('Blazer', 'blazer_happy', 'JEST! Jestem w środku. Teraz cichutko…');
-    await g.say('Blazer', 'blazer', 'Ryuki chodzi po ogrodzie. Jeśli mnie zobaczy, wyrzuci mnie za płot. Mogę chować się za krzakami i bambusem.');
-    g.objective('Zakradnij się do zielonej konewki przy stawie. Nie daj się zobaczyć Ryukiemu!');
+    await g.say('Blazer', 'blazer', 'Ryuki chodzi po ogrodzie. Jeśli mnie zobaczy, wyrzuci mnie za płot. Mogę chować się za krzakami i tujami.');
+    g.objective('Zakradnij się do zielonej konewki przy oczku wodnym. Nie daj się zobaczyć Ryukiemu!');
     return;
   }
   await squeeze(g, p, !outside);
@@ -250,12 +251,12 @@ async function spotted(g) {
   if (n === 1) {
     await g.say('Ryuki', 'ryuki_sus', '…Blazer? Co ty robisz w moim ogrodzie?');
     await g.say('Blazer', 'blazer_scared', 'Ja? Eee… szukam kota! Mruczek mi uciekł!');
-    await g.say('Ryuki', 'ryuki_angry', 'Mruczek śpi w zaułku na kubłach. WYNOCHA! I nie depcz mi żwiru!');
+    await g.say('Ryuki', 'ryuki_angry', 'Mruczek śpi w zaułku na kubłach. WYNOCHA! I nie depcz mi trawnika!');
   } else if (n === 2) {
     await g.say('Ryuki', 'ryuki_angry', 'ZNOWU TY?! Wynoś się, zanim zadzwonię na policję!');
     await g.say('Blazer', 'blazer_sad', 'Już idę, już idę…');
   } else {
-    const lines = ['Blazer. Wynocha. Natychmiast.', 'Ile razy mam cię wyrzucać? Wynocha!', 'Mój żwir! Znowu mi zdeptałeś falki! WON!'];
+    const lines = ['Blazer. Wynocha. Natychmiast.', 'Ile razy mam cię wyrzucać? Wynocha!', 'Mój trawnik! Znowu zdeptałeś mi pasy! WON!'];
     await g.say('Ryuki', 'ryuki_angry', lines[n % lines.length]);
   }
   await g.fadeOut(24);
@@ -381,7 +382,7 @@ export async function retry(g) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// ucieczka i zakończenie rozdziału
+// ucieczka do domu, podlanie Zbyszka, głód
 // ---------------------------------------------------------------------------------------------
 async function escape(g) {
   const r = ryuki(g);
@@ -401,7 +402,7 @@ async function escape(g) {
   g.sound.sfx('bang'); g.shake(4, 30);
   await g.wait(60);
   await g.say('Ryuki (za drzwiami)', null, '…');
-  await g.say('Ryuki (za drzwiami)', null, 'Wrócę tu, Blazer. Zapamiętaj to. Każda fala w moim żwirze będzie o tym pamiętać.');
+  await g.say('Ryuki (za drzwiami)', null, 'Dobrze. Poczekam. Każdy kiedyś musi wyjść z domu, Blazer. Nawet ty.');
   await g.wait(70);
   await g.balloon(p, 'sweat');
   await g.say('Blazer', 'blazer', 'Uff… Poszedł.');
@@ -412,29 +413,248 @@ async function escape(g) {
   const plant = g.actor('zbyszek');
   g.sound.sfx('splash');
   await g.wait(60);
-  plant.imgFrame = 1; g.flag('plantStage', 1);
-  g.sound.sfx('item');
-  await g.balloon(plant, 'heart');
   await g.say('Blazer', 'blazer_happy', 'Pij, Zbyszku, pij! Delikatnie, jak deszczyk w maju.');
+  await g.note('Woda spływa po liściach Zbyszka. Ziemia w doniczce ciemnieje.');
   await g.wait(40);
-  g.sound.sfx('pop'); g.shake(2, 20);
-  plant.imgFrame = 2; g.flag('plantStage', 2);
-  await g.jump(plant, 4, 16);
+  await g.say('Blazer', 'blazer', 'No? No, Zbyszku? Rośnij!');
+  await g.wait(60);
+  await g.balloon(p, 'dots');
+  await g.note('Zbyszek nie rośnie. Zbyszek jest sadzonką pomidora, a nie magiczną fasolą.');
+  plant.imgFrame = 1; g.flag('plantStage', 1);
+  g.sound.sfx('pop');
+  await g.note('…ale jeden listek chyba odrobinę się podniósł.');
+  await g.say('Blazer', 'blazer_happy', 'Widzisz? Od czegoś trzeba zacząć. Pomidory będą za… ile rosną pomidory? Miesiąc? Dwa?');
+  await g.say('Blazer', 'blazer', 'Poczekam. Czekanie to moja specjalność.');
+  await g.wait(30);
+  g.sound.sfx('growl'); g.shake(1, 40);
+  await g.balloon(p, 'sweat');
+  await g.say('Blazer', 'blazer_hungry', 'Uuuh… Ta ucieczka spaliła mi chyba wszystkie kalorie. Nawet te z zeszłego tygodnia.');
+  await g.say('Blazer', 'blazer_hungry', 'Muszę coś zjeść. Cokolwiek.');
+  g.flag('hungry', true);
+  g.objective('Znajdź w domu coś do jedzenia.');
+  g.saveGame(true);
+}
+
+/** Lodówka (w czasie głodu: pusta). */
+export async function fridge(g) {
+  if (!g.flag('hungry') || g.flag('goSleep')) {
+    await g.note('W lodówce: keczup, jedno jajko i światło.');
+    await g.say('Blazer', 'blazer_sad', 'Światło przynajmniej działa.');
+    return;
+  }
+  g.sound.sfx('door');
+  await g.note('Blazer otwiera lodówkę z nadzieją w oczach. W środku: keczup, jedno jajko i światło.');
+  await g.say('Blazer', 'blazer_shock', 'Jajko jest… zielone. Jajka nie powinny być zielone.');
+  await g.say('Blazer', 'blazer_hungry', 'Keczup bez niczego to nie jest jedzenie. To jest sos do smutku.');
+  await g.wait(20);
+  g.sound.sfx('growl');
+  await g.say('Blazer', 'blazer_sad', 'Nic. Zero. Pustynia. A do sklepu nie wyjdę, bo tam gdzieś czai się Ryuki.');
+  await g.balloon(g.world.player, 'idea');
+  await g.say('Blazer', 'blazer', 'Dobra. Kto śpi, ten nie je. Znaczy… kto śpi, ten nie czuje, że nie je. Idę spać.');
+  g.flag('goSleep', true);
+  g.objective('Połóż się do łóżka, żeby przespać głód.');
+  g.saveGame(true);
+}
+
+/** Kartony po pizzy. */
+export async function pizzaBoxes(g) {
+  if (g.flag('hungry') && !g.flag('goSleep')) {
+    await g.note('Blazer sprawdza każdy karton po pizzy. Dwa razy. Znajduje jedną zaschniętą oliwkę.');
+    g.sound.sfx('chomp');
+    await g.say('Blazer', 'blazer_hungry', 'Zjadłem. Nie pomogło. Może w lodówce coś jest?');
+    return;
+  }
+  await g.note('Wieża z kartonów po pizzy. Fundamenty pamiętają zeszły miesiąc.');
+}
+
+/** Wyjście z domu w czasie głodu: Ryuki czai się na zewnątrz. */
+export async function cantLeave(g) {
+  const p = player(g);
+  await g.say('Blazer', 'blazer_scared', 'Wyjść? Teraz? Ryuki na pewno gdzieś tam czeka z grabiami. Nie ma mowy.');
+  await g.move(p, 'u');
+}
+
+/** Łóżko: zasypianie, a po dwóch godzinach zapach jedzenia. */
+export async function bed(g) {
+  const p = player(g);
+  if (!g.flag('goSleep') || g.flag('smell')) {
+    await g.note('Łóżko. Pościel nie była prana od… od kiedy właściwie?');
+    await g.say('Blazer', 'blazer', 'Lepiej nie myśleć.');
+    return;
+  }
+  await g.fadeOut(30);
+  p.pose = 'sleep'; p.shadow = false; p.setPos(1, 3); p.dir = DIR.down;
+  g.world.updateCamera(g.viewW, g.viewH, true);
+  g.sound.music(null);
+  await g.fadeIn(30);
+  await g.note('Blazer zasypia w ułamku sekundy. To jego jedyny prawdziwy talent.');
+  for (let i = 0; i < 2; i++) { g.sound.sfx('snore'); g.label(p, 'Z z z', 1.4, '#cfe0ff'); await g.wait(70); }
+  await g.fadeOut(70);
+  await g.wait(40);
+  await g.note('Dwie godziny później…');
+  g.tint = 'rgba(255,150,70,0.13)';
+  g.flag('afternoon', true);
+  await g.fadeIn(60);
+  await g.wait(30);
+  g.sound.sfx('growl');
+  await g.balloon(p, 'dots');
+  await g.say('Blazer', 'blazer_sleep', 'Mmm… parówka… musztarda… prażona cebulka…');
   g.sound.sfx('alert');
   await g.balloon(p, 'alert');
-  await g.say('Blazer', 'blazer_shock', 'O… o rany. Zbyszku, chyba trochę przesadziłeś.');
-  await g.say('Blazer', 'blazer_sly', 'Dobra. Jutro oddam Ryukiemu końcówkę. …Może. Pojutrze.');
-  await g.fadeOut(90);
+  await g.say('Blazer', 'blazer_shock', 'Chwila. Ten zapach to nie sen!');
+  await g.fadeOut(12);
+  p.pose = null; p.shadow = true; p.setPos(3, 5); p.dir = DIR.down;
+  g.world.updateCamera(g.viewW, g.viewH, true);
+  await g.fadeIn(12);
+  await g.say('Blazer', 'blazer_hungry', 'To leci z ulicy! Ktoś tam je! Muszę wyjrzeć przez okno.');
+  g.flag('smell', true);
+  g.objective('Wyjrzyj przez okno od strony ulicy.');
+}
+
+/** Okno od strony ulicy. */
+export async function frontWindow(g) {
+  if (!g.flag('smell')) {
+    if (g.flag('hungry')) { await g.note('Przez okno widać ulicę Lipową. Nigdzie nie widać Ryukiego. I to jest najbardziej niepokojące.'); return; }
+    await g.note('Przez okno widać ulicę Lipową. Na parapecie kaktus, jedyna roślina w domu, której nie da się zabić.');
+    return;
+  }
+  await rudyScene(g);
+}
+
+// ---------------------------------------------------------------------------------------------
+// finał rozdziału: Rudy, hot-dog i zasadzka Ryukiego
+// ---------------------------------------------------------------------------------------------
+async function rudyScene(g) {
+  const p = player(g);
+  g.flag('noSave', true);
+  await g.fadeOut(24);
+  // widok przez okno: ulica, kamera na chodniku przed domem
+  g.windowView = true;
+  p.visible = false;
+  await g.transfer('ulica', 5, 6, 'down', { fade: false });
+  g.sound.music(null);
+  g.world.camTarget = { rx: 11 * T, ry: 8 * T };
+  g.world.updateCamera(g.viewW, g.viewH, true);
+  const rudy = g.actor('rudy');
+  rudy.visible = true; rudy.setPos(26, 10); rudy.dir = DIR.left; rudy.speed = 2.2;
+  await g.fadeIn(30);
+  g.sound.music('osiedle');
+  await g.move(rudy, 'l l l l l l l l l l l l l l');
+  await g.say('Blazer', 'blazer_shock', 'To Rudy!');
+  await g.note('Rudy. Kolega Blazera z podstawówki. Nikt nie pamięta, dlaczego wszyscy mówią na niego „Rudy”. Nie jest rudy. Nigdy nie był.');
+  rudy.dir = DIR.down;
+  g.sound.sfx('chomp'); g.label(rudy, 'MNIAM', 1.2, '#ffe066');
+  await g.wait(40);
+  await g.say('Rudy', 'rudy_happy', 'Mmm… Najlepszy hot-dog w mieście. Z budki pod dworcem. Czterdzieści minut w kolejce, ale warto.');
+  await g.say('Blazer', 'blazer_hungry', 'Marynarka… kaszkiet… i HOT-DOG. Z musztardą. Z prażoną cebulką…');
+  await g.say('Blazer', 'blazer_sly', 'Rudy, stary przyjacielu… Wybacz mi.');
+  await g.fadeOut(12);
+  // Blazer wypada z domu
+  g.windowView = false;
+  g.world.camTarget = null;
+  p.visible = true; p.setPos(5, 6); p.dir = DIR.down;
+  g.world.updateCamera(g.viewW, g.viewH, true);
+  g.sound.music('poscig');
+  g.sound.sfx('slam');
+  await g.fadeIn(8);
+  g.label(p, 'HOT-DOOOG!', 1.4, '#ffe066');
+  p.forced = true; p.speed = 8;
+  await g.move(p, 'd d d d r r r r r');
+  rudy.dir = DIR.left;
+  g.sound.sfx('alert');
+  await g.balloon(rudy, 'alert');
+  // rzut ciałem
+  g.sound.sfx('whoosh');
+  p.pose = 'diveR'; p.through = true;
+  g.jump(p, 9, 16);
+  await g.move(p, 'r');
+  g.sound.sfx('thud'); g.shake(7, 28); g.flash('rgba(255,255,255,0.8)', 10);
+  rudy.through = true; rudy.speed = 9; rudy.pose = 'down';
+  const hd = new Actor({ id: 'hotdog', x: rudy.x, y: rudy.y, img: g.art.obj('hotdog'), solid: false, through: true, shadow: false });
+  g.world.actors.push(hd);
+  await g.move(rudy, 'r');
+  rudy.label = null;
+  const cap = new Actor({ id: 'kaszkiet', x: rudy.x + 1, y: rudy.y, img: rudy.sheet.poses.cap, solid: false, through: true, shadow: false });
+  g.world.actors.push(cap);
+  p.pose = null; p.through = false; p.dir = DIR.right;
+  g.sound.music(null);
+  // hot-dog szybuje w powietrzu prosto w ręce Blazera
+  hd.speed = 3;
+  g.jump(hd, 26, 40);
+  await g.move(hd, 'l');
+  g.world.actors.splice(g.world.actors.indexOf(hd), 1);
+  g.sound.sfx('item');
+  p.dir = DIR.down;
+  for (let i = 0; i < 3; i++) { p.pose = 'eat0'; g.sound.sfx('chomp'); await g.wait(14); p.pose = 'eat1'; await g.wait(14); }
+  await g.say('Blazer', 'blazer_eat', 'Mmmf… Ofmm… Boski. Dzięki, Rudy. Jesteś prawdziwym przyjacielem.');
+  await g.say('Rudy', 'rudy_hurt', 'Moja… marynarka… Blazer… Stałem po niego czterdzieści minut…');
+  for (let i = 0; i < 2; i++) { p.pose = 'eat0'; g.sound.sfx('chomp'); await g.wait(12); p.pose = 'eat1'; await g.wait(12); }
+  p.pose = null;
+  await g.say('Blazer', 'blazer_happy', 'Mówiłeś, że warto było czekać. Miałeś rację.');
+  // szelest w krzakach za plecami
+  await g.wait(40);
+  g.sound.sfx('rustle');
+  await g.wait(30);
+  g.sound.sfx('rustle');
+  await g.balloon(p, 'question');
+  const r = ryuki(g);
+  r.visible = true; r.solid = false; r.pose = 'bat'; r.dir = DIR.down;
+  g.sound.sfx('rustle');
+  await g.jump(r, 3, 12);
+  await g.wait(20);
+  r.through = true; r.speed = 2.4;
+  await g.move(r, 'd d');
+  r.pose = null;
+  await g.move(r, 'r r');
+  r.dir = DIR.right; r.pose = 'batR';
+  g.sound.music('poscig');
+  await g.say('Ryuki', 'ryuki_evil', 'Dwie godziny, Blazer. Dwie godziny siedziałem w twoim krzaku.');
+  p.dir = DIR.left;
+  g.sound.sfx('alert');
+  await g.balloon(p, 'alert');
+  await g.say('Blazer', 'blazer_shock', 'R-Ryuki?!');
+  await g.say('Ryuki', 'ryuki_evil', 'Wiedziałem, że głód w końcu wygoni cię z nory. Czekałem tylko, aż opuścisz dom.');
+  await g.say('Blazer', 'blazer_scared', 'Skąd ty masz kij bejsbolowy?!');
+  await g.say('Ryuki', 'ryuki_evil', 'Z promocji w markecie ogrodniczym. Mówili, że dobry na krety.');
+  g.shake(3, 20);
+  await g.say('Ryuki', 'ryuki_furious', 'A TY JESTEŚ NAJWIĘKSZYM KRETEM NA TEJ ULICY!!!');
+  // zamach i cios
+  g.sound.music(null);
+  r.pose = 'windR'; g.sound.sfx('whoosh');
+  await g.wait(26);
+  r.pose = 'hitR';
+  g.sound.sfx('bonk'); g.flash('rgba(255,255,255,1)', 14); g.shake(9, 34);
+  p.pose = 'ko'; p.shadow = false;
+  g.label(p, '@#!*', 1.2, '#ffe066');
+  await g.jump(p, 5, 14);
+  await g.wait(30);
+  r.pose = 'batR';
+  // zamglona ciemność
+  g.fog = { blur: 0, haze: 0, dark: 0, ghost: 0 };
+  g.tween(g.fog, 'blur', 1.6, 120); g.tween(g.fog, 'haze', 0.35, 120); g.tween(g.fog, 'ghost', 0.4, 90);
+  await g.tween(g.fog, 'dark', 0.45, 120);
+  await g.say('Ryuki', 'ryuki_calm', 'Dobranoc, Blazer. Końcówkę odbiorę sobie sam.');
+  await g.say('Rudy', 'rudy_hurt', '…mój… hot-dog…');
+  g.tween(g.fog, 'blur', 3.5, 150);
+  await g.tween(g.fog, 'dark', 1, 170);
+  await g.wait(50);
+  g.fog = null; g.tint = null;
+  g.fade.a = 1; g.fade.target = 1;
+  await g.note('…');
+  g.flag('noSave', false);
+  g.flag('chapter1Done', true);
   g.saveGame(true);
   g.credits([
     { text: 'KONIEC ROZDZIAŁU 1', size: 1.5, col: '#ffe8a3', gap: 2.4 },
     { text: 'Sprawa końcówki od konewki', size: 1, col: '#c9d3f2', gap: 3 },
     { logo: true, size: 1.3 },
-    { text: 'Blazer powróci…', size: 1.1, gap: 3 },
+    { text: 'Blazer powróci…', size: 1.1 },
+    { text: '…jak tylko się obudzi.', size: 0.9, bold: false, gap: 3 },
     { text: 'Postacie', size: 0.8, col: '#9fb0dd' },
-    { text: 'Blazer – miłośnik pomidorów i kanap', size: 0.9, bold: false },
-    { text: 'Ryuki – sąsiad, strażnik żwiru', size: 0.9, bold: false },
-    { text: 'Zbyszek – pomidor', size: 0.9, bold: false },
+    { text: 'Blazer – miłośnik pomidorów, kanap i cudzych hot-dogów', size: 0.9, bold: false },
+    { text: 'Ryuki – sąsiad, strażnik trawnika, cierpliwy jak krzak', size: 0.9, bold: false },
+    { text: 'Rudy – elegancki kolega, wcale nie rudy', size: 0.9, bold: false },
+    { text: 'Zbyszek – pomidor (jeszcze bez pomidorów)', size: 0.9, bold: false },
     { text: 'Mruczek – kot nie wiadomo czyj', size: 0.9, bold: false, gap: 3 },
     { text: 'Dziękujemy za grę!', size: 1.1, col: '#ffe8a3' },
   ]);

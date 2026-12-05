@@ -12,13 +12,21 @@ mosiężną końcówkę na swojej zielonej konewce…
 
 - dom Blazera: rozmowy, oglądanie przedmiotów (kanapa, lodówka, góra prania, telewizor…),
 - ulica Lipowa: zarośnięte podwórko Blazera, dom sąsiadów, park, zaułek z kotem Mruczkiem,
-- japoński ogród Ryukiego za wysokim płotem: staw z karpiami koi, żwir grabiony w fale, bonsai, latarnie,
-- skradanie: Ryuki chodzi po ogrodzie i patrzy przed siebie (stożek widzenia na ziemi); krzaki i bambus
+- zadbany ogród Ryukiego za wysokim płotem (zwykły, otynkowany dom z szarym dachem): trawnik w pasy,
+  oczko wodne ze złotymi rybkami, szklarnia, podwyższone grządki, grill, stolik z parasolem, tuje, lampy,
+- skradanie: Ryuki chodzi po ogrodzie i patrzy przed siebie (stożek widzenia na ziemi); krzaki i tuje
   zasłaniają; złapany przy skradaniu Blazer zostaje wyrzucony za płot,
 - kradzież końcówki i pościg: Ryuki goni Blazera (szuka najkrótszej drogi, ma klucz do furtki, ale nie
   przeciśnie się przez obluzowaną deskę); trzeba dobiec do swoich drzwi; złapany = ekran przegranej
   i ponowienie od chwili kradzieży,
-- zakończenie rozdziału i napisy.
+- po kradzieży Blazer podlewa Zbyszka (pomidory nie wyrastają od razu), jest głodny po ucieczce, a w domu
+  nie ma nic do jedzenia, więc idzie spać; po dwóch godzinach budzi go zapach – przez okno widzi „Rudego”
+  (wcale nie rudego) w marynarce i kaszkiecie, jedzącego hot-doga,
+- finał: Blazer powala Rudego i kradnie hot-doga, a zza krzaka wyskakuje Ryuki z kijem bejsbolowym –
+  zamglona ciemność, koniec rozdziału 1 i napisy.
+
+Grafika: ręcznie rysowane postacie pikselowe 24×32 (Blazer, Ryuki, Rudy, kot) z pozami do scenek oraz
+wektorowe portrety 256×256 z cieniowaniem i wieloma minami (podgląd: `tools/preview.html`, `tools/faces.html`).
 
 ## Sterowanie
 

@@ -1,9 +1,10 @@
 // Malowanie map: podłoże z przejściami (trawa, chwasty, ziemia, żwir, woda, asfalt, chodnik, podłogi)
-// i obiekty (domy, płoty, drzewa, krzaki, ogród japoński, rupiecie, ulica, meble). Dolna warstwa pod postaciami,
+// i obiekty (domy, płoty, drzewa, krzaki, ogród, rupiecie, ulica, meble). Dolna warstwa pod postaciami,
 // górna nad nimi (korony drzew, szczyty płotów), siatka kolizji i zasłaniania widoku.
 import { GameMap, T } from '../engine/world.js';
 import { rect, px, ellipse, line, shade, mix, makeCanvas } from '../engine/pix.js';
 import { hash2 } from '../engine/util.js';
+import { hotdogImage } from './sprites.js';
 
 export const C = {
   grass: '#5c9c3e', grassD: '#477f2f', grassDD: '#3a6a27', grassL: '#76b54f', grassLL: '#94cc66',
@@ -24,7 +25,7 @@ const H = (x, y, s) => hash2(x, y, s);
 // ---------------------------------------------------------------------------------------------
 // podłoże
 // ---------------------------------------------------------------------------------------------
-const GRASSY = new Set(['grass', 'weeds', 'moss']);
+const GRASSY = new Set(['grass', 'weeds', 'moss', 'lawn']);
 
 function paintGrass(g, X, Y, tx, ty, kind) {
   const base = kind === 'weeds' ? C.weed : kind === 'moss' ? '#6a9a44' : C.grass;
@@ -43,6 +44,31 @@ function paintGrass(g, X, Y, tx, ty, kind) {
     } else if (k < 0.5) { px(g, x, y, C.grassD); px(g, x + 1, y - 1, C.grassD); px(g, x + 2, y, C.grassD); }
     else if (k < 0.85) { px(g, x, y, C.grassL); px(g, x, y - 1, C.grassL); }
     else if (k < 0.9 && kind === 'grass') { px(g, x, y, '#ffffff'); px(g, x, y + 1, '#f2e26b'); }
+  }
+}
+
+/** Równo przycięty trawnik w pasy (ślady kosiarki). */
+function paintLawn(g, X, Y, tx, ty) {
+  const light = ((tx >> 1) % 2) === 0;
+  const base = light ? '#6fb04a' : '#5f9e3e';
+  rect(g, X, Y, 16, 16, base);
+  for (let i = 0; i < 18; i++) {
+    const x = X + Math.floor(H(tx * 29 + i, ty * 7, 301) * 16), y = Y + Math.floor(H(tx * 5, ty * 31 + i, 302) * 16);
+    px(g, x, y, light ? '#80c05a' : '#548e36');
+    if (i % 3 === 0) px(g, x, y - 1, light ? '#8fcc66' : '#4c8432');
+  }
+  if (H(tx, ty, 303) < 0.08) { const x = X + 4 + Math.floor(H(ty, tx, 304) * 8), y = Y + 4 + Math.floor(H(tx + 1, ty, 305) * 8); px(g, x, y, '#ffffff'); px(g, x + 1, y, '#ffffff'); px(g, x, y + 1, '#f2d13a'); }
+}
+
+/** Kostka brukowa (taras, ścieżki). */
+function paintPaver(g, X, Y, tx, ty) {
+  rect(g, X, Y, 16, 16, '#8f8a82');
+  for (let r = 0; r < 4; r++) for (let c = -1; c < 3; c++) {
+    const bx = X + c * 6 + (r % 2) * 3, by = Y + r * 4;
+    const k = H(tx * 8 + c, ty * 4 + r, 311);
+    const col = k < 0.33 ? '#c4bdb0' : k < 0.66 ? '#b8b1a3' : '#cfc8bb';
+    const x0 = Math.max(X, bx), x1 = Math.min(X + 16, bx + 5);
+    if (x1 > x0) { rect(g, x0, by, x1 - x0, 3, col); rect(g, x0, by, x1 - x0, 1, shade(col, 0.1)); }
   }
 }
 
@@ -128,7 +154,7 @@ function paintStone(g, X, Y, tx, ty) {
   rect(g, X + 1, Y + 1, 13, 1, '#c8c4bb');
 }
 
-const BASE = { grass: paintGrass, weeds: paintGrass, moss: paintGrass, dirt: paintDirt, gravel: paintGravel, water: paintWaterBase, road: paintRoad, walk: paintWalk, floor: paintFloor, kitchen: paintKitchen, deck: paintDeck, stone: paintStone };
+const BASE = { lawn: paintLawn, paver: paintPaver, grass: paintGrass, weeds: paintGrass, moss: paintGrass, dirt: paintDirt, gravel: paintGravel, water: paintWaterBase, road: paintRoad, walk: paintWalk, floor: paintFloor, kitchen: paintKitchen, deck: paintDeck, stone: paintStone };
 
 // ---------------------------------------------------------------------------------------------
 // budowniczy mapy
@@ -138,6 +164,7 @@ export class Painter {
     this.m = new GameMap(id, w, h);
     this.ter = Array.from({ length: h }, () => new Array(w).fill(base));
     this.objs = [];
+    this.shadows = [];
     this.lo = this.m.lower.g; this.up = this.m.upper.g;
   }
   fill(type, x, y, w = 1, h = 1) {
@@ -147,6 +174,8 @@ export class Painter {
   at(x, y) { return this.m.inside(x, y) ? this.ter[y][x] : null; }
   /** Obiekt: rysowanie po podłożu, w kolejności rzędów (z — dodatkowa kolejność w rzędzie). */
   obj(row, draw, z = 0) { this.objs.push({ row, z, draw, i: this.objs.length }); }
+  /** Cień rzucany na ziemię (rysowany przed wszystkimi obiektami). */
+  shadow(draw) { this.shadows.push(draw); }
 
   finish() {
     const m = this.m, g = this.lo;
@@ -155,6 +184,7 @@ export class Painter {
       (BASE[t] || paintGrass)(g, x * T, y * T, x, y, t);
     }
     for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) this.edges(x, y);
+    for (const d of this.shadows) d(g);
     this.objs.sort((a, b) => a.row - b.row || a.z - b.z || a.i - b.i);
     for (const o of this.objs) o.draw(this.lo, this.up);
     return m;
@@ -164,12 +194,12 @@ export class Painter {
   edges(x, y) {
     const t = this.ter[y][x], g = this.lo, X = x * T, Y = y * T;
     const nb = (dx, dy) => this.at(x + dx, y + dy);
-    if (t === 'dirt' || t === 'gravel' || t === 'stone') {
+    if (t === 'dirt' || t === 'gravel' || t === 'stone' || t === 'paver') {
       const sides = [[0, -1], [1, 0], [0, 1], [-1, 0]];
       for (const [dx, dy] of sides) {
         const n = nb(dx, dy);
         if (!n || !GRASSY.has(n)) continue;
-        const col = n === 'weeds' ? C.weed : C.grass, colD = n === 'weeds' ? C.weedD : C.grassD;
+        const col = n === 'weeds' ? C.weed : n === 'lawn' ? '#66a644' : C.grass, colD = n === 'weeds' ? C.weedD : C.grassD;
         for (let i = 0; i < 16; i++) {
           const d = 1 + Math.floor(H(x * 16 + i, y * 16 + dx * 3 + dy * 5, 90) * 2.6);
           if (dy === -1) { rect(g, X + i, Y, 1, d, col); px(g, X + i, Y + d, colD); }
@@ -261,96 +291,114 @@ export class Painter {
     m.block(x, y, w, roofH + wallH);
     const st = o.style || 'blazer';
     const S = {
-      blazer: { roof: '#a2472f', roofD: '#7a3220', roofL: '#c25e40', wall: '#d6c38d', wallD: '#b4a06c', wallL: '#e6d6a6', trim: '#7d6a4c', door: '#7a4a2a' },
-      neighbor: { roof: '#4d6e8f', roofD: '#3a5571', roofL: '#6488ab', wall: '#e8e2d2', wallD: '#c9c1ad', wallL: '#f4f0e6', trim: '#8a8172', door: '#3f6a4a' },
-      ryuki: { roof: '#4b505d', roofD: '#363a45', roofL: '#666c7b', wall: '#efe9dc', wallD: '#d2c9b6', wallL: '#faf6ee', trim: '#3d2b1f', door: '#5a3d24' },
-      shed: { roof: '#5a4a3e', roofD: '#43362c', roofL: '#71604f', wall: '#9a7046', wallD: '#7a5534', wallL: '#b2865a', trim: '#5e4630', door: '#6e4c30' },
+      blazer: { roof: '#a2472f', roofD: '#7a3220', roofL: '#c25e40', wall: '#d6c38d', wallD: '#b4a06c', wallL: '#e6d6a6', base: '#8f8a80', trim: '#7d6a4c', door: '#7a4a2a', siding: true },
+      neighbor: { roof: '#4d6e8f', roofD: '#3a5571', roofL: '#6488ab', wall: '#ece6d6', wallD: '#cfc7b3', wallL: '#f7f3ea', base: '#9a958a', trim: '#8a8172', door: '#3f6a4a', siding: true },
+      ryuki: { roof: '#4a4e58', roofD: '#363942', roofL: '#626877', wall: '#efe6d2', wallD: '#d8ccb2', wallL: '#fbf6ea', base: '#7c7a76', trim: '#ffffff', door: '#5b3d26', siding: false },
+      shed: { roof: '#4b5a48', roofD: '#3a4638', roofL: '#5f705b', wall: '#5e8a5a', wallD: '#4a7046', wallL: '#74a06e', base: '#6a5a48', trim: '#e8e2d0', door: '#4a7046', siding: true },
     }[st];
+    // cień rzucany przez dom (światło z lewej góry)
+    this.shadow((g) => {
+      const X = x * T, Y = (y + roofH + wallH) * T;
+      g.fillStyle = 'rgba(20,30,10,0.22)';
+      g.beginPath(); g.moveTo(X + 2, Y); g.lineTo(X + w * T + 2, Y); g.lineTo(X + w * T + 8, Y + 6); g.lineTo(X + 8, Y + 6); g.fill();
+      g.fillRect(X + w * T, y * T + 6, 6, (roofH + wallH) * T - 6);
+    });
     this.obj(y + roofH + wallH - 1, (g) => {
-      const X = x * T, Y = y * T, W = w * T, RH = roofH * T, WH = wallH * T;
-      // ściana
-      if (st === 'ryuki') {
-        rect(g, X, Y + RH, W, WH, S.wall);
-        for (let i = 0; i <= w; i++) rect(g, X + i * T - (i === w ? 3 : 0), Y + RH, 3, WH, S.trim);
-        rect(g, X, Y + RH + 2, W, 2, S.trim); rect(g, X, Y + RH + WH - 4, W, 4, '#6b5a48');
+      const X = x * T, Y = y * T, W = w * T, RH = roofH * T, WH = wallH * T, WY = Y + RH;
+      // ściana: tynk albo siding, cokół, narożniki
+      rect(g, X, WY, W, WH, S.wall);
+      if (S.siding) {
+        for (let yy = WY + 2; yy < WY + WH - 4; yy += 4) { rect(g, X, yy, W, 1, S.wallD); rect(g, X, yy + 1, W, 1, S.wallL); }
       } else {
-        rect(g, X, Y + RH, W, WH, S.wall);
-        for (let yy = Y + RH + 2; yy < Y + RH + WH - 3; yy += 4) { rect(g, X, yy, W, 1, S.wallD); rect(g, X, yy + 1, W, 1, S.wallL); }
-        rect(g, X, Y + RH + WH - 3, W, 3, '#8f8a80');
-        rect(g, X, Y + RH, 2, WH, S.wallD); rect(g, X + W - 2, Y + RH, 2, WH, S.wallD);
-        if (st === 'blazer') {
-          // zacieki i odpadający tynk
-          for (let i = 0; i < 6; i++) { const sx = X + 4 + Math.floor(H(x + i, y, 101) * (W - 10)); rect(g, sx, Y + RH + 3, 1, 6 + Math.floor(H(i, x, 102) * 10), shade(S.wall, -0.18)); }
-          rect(g, X + W - 20, Y + RH + 8, 6, 4, '#a89a7a');
-        }
+        for (let i = 0; i < W * WH / 9; i++) px(g, X + Math.floor(H(i, x, 201) * W), WY + Math.floor(H(y, i, 202) * WH), H(i, y, 203) < 0.5 ? S.wallD : S.wallL);
+        rect(g, X, WY, 3, WH, S.wallL); // jasny narożnik
       }
+      rect(g, X, WY, W, 2, shade(S.wall, -0.25)); // cień pod okapem
+      rect(g, X, WY + 2, W, 1, shade(S.wall, -0.12));
+      rect(g, X, WY + WH - 4, W, 4, S.base); rect(g, X, WY + WH - 4, W, 1, shade(S.base, 0.2)); rect(g, X, WY + WH - 1, W, 1, shade(S.base, -0.3));
+      rect(g, X + W - 2, WY, 2, WH, S.wallD);
+      if (st === 'blazer') {
+        // zacieki, odpadający tynk, krzywa rynna
+        for (let i = 0; i < 6; i++) { const sx = X + 4 + Math.floor(H(x + i, y, 101) * (W - 10)); rect(g, sx, WY + 3, 1, 6 + Math.floor(H(i, x, 102) * 10), shade(S.wall, -0.18)); }
+        rect(g, X + W - 20, WY + 8, 6, 4, '#a89a7a'); px(g, X + W - 19, WY + 9, '#8f8064');
+      }
+      // rynny pionowe w narożnikach
+      for (const gx of [X + 1, X + W - 3]) { rect(g, gx, WY, 2, WH - 2, '#9aa0a8'); rect(g, gx, WY, 1, WH - 2, '#c4cad0'); rect(g, gx - 1, WY + WH - 3, 4, 2, '#8a9098'); }
       // okna
-      for (const wx of o.windows || []) this.window(g, X + wx * T, Y + RH + 4, st, S);
-      // drzwi
+      for (const wx of o.windows || []) this.window(g, X + wx * T, WY + 4, st, S);
+      // drzwi z daszkiem, lampką i numerem
       if (o.door != null) {
         const dx = X + o.door * T;
-        if (st === 'ryuki') {
-          rect(g, dx + 1, Y + RH + 4, 14, WH - 6, '#f3efe4');
-          for (let i = 1; i < 3; i++) rect(g, dx + 1 + i * 5, Y + RH + 4, 1, WH - 6, S.trim);
-          for (let yy = Y + RH + 8; yy < Y + RH + WH - 3; yy += 5) rect(g, dx + 1, yy, 14, 1, S.trim);
-          rect(g, dx, Y + RH + 3, 16, 1, S.trim); rect(g, dx, Y + RH + 4, 1, WH - 6, S.trim); rect(g, dx + 15, Y + RH + 4, 1, WH - 6, S.trim);
-        } else {
-          rect(g, dx + 2, Y + RH + 4, 12, WH - 6, S.trim);
-          rect(g, dx + 3, Y + RH + 5, 10, WH - 7, S.door);
-          rect(g, dx + 4, Y + RH + 7, 8, 6, shade(S.door, 0.12)); rect(g, dx + 4, Y + RH + 16, 8, 8, shade(S.door, 0.12));
-          px(g, dx + 11, Y + RH + 17, '#e8c34a');
+        rect(g, dx + 1, WY + 3, 14, WH - 4, shade(S.wall, -0.3));
+        rect(g, dx + 2, WY + 4, 12, WH - 5, S.trim);
+        rect(g, dx + 3, WY + 5, 10, WH - 7, S.door);
+        rect(g, dx + 3, WY + 5, 1, WH - 7, shade(S.door, 0.18));
+        if (st === 'ryuki') { rect(g, dx + 5, WY + 7, 6, 8, '#9cc4da'); rect(g, dx + 5, WY + 7, 6, 2, '#c8e2ee'); rect(g, dx + 7, WY + 7, 1, 8, S.door); }
+        else { rect(g, dx + 4, WY + 7, 8, 7, shade(S.door, 0.12)); rect(g, dx + 4, WY + 16, 8, 8, shade(S.door, 0.12)); rect(g, dx + 4, WY + 13, 8, 1, shade(S.door, -0.2)); }
+        rect(g, dx + 11, WY + 17, 2, 1, '#e8c34a'); px(g, dx + 11, WY + 18, '#a8862a');
+        if (st !== 'shed') {
+          // daszek nad drzwiami
+          rect(g, dx - 1, WY + 1, 18, 3, S.roofD); rect(g, dx - 1, WY + 1, 18, 1, S.roofL);
+          // lampka i numer domu
+          rect(g, dx + 16, WY + 8, 3, 4, '#2e2e33'); rect(g, dx + 16, WY + 9, 3, 2, '#ffe9a0');
+          rect(g, dx - 4, WY + 8, 4, 3, '#2a4a7a'); px(g, dx - 3, WY + 9, '#ffffff'); px(g, dx - 2, WY + 9, '#ffffff');
         }
       }
-      // dach
+      // dach: dwie połacie (tylna ciemniejsza), rzędy dachówek, kalenica, okap z rynną
+      const ridge = Math.max(4, Math.floor(RH * 0.32));
+      rect(g, X - 3, Y - 1, W + 6, RH + 1, S.roof);
+      rect(g, X - 3, Y - 1, W + 6, ridge, S.roofD);
+      for (let yy = 0; yy < ridge; yy += 3) rect(g, X - 3, Y - 1 + yy, W + 6, 1, shade(S.roofD, -0.15));
+      for (let yy = ridge + 2, r = 0; yy < RH - 3; yy += 4, r++) {
+        rect(g, X - 3, Y + yy + 3, W + 6, 1, S.roofD);
+        for (let xx = X - 3 + (r % 2) * 4; xx < X + W + 3; xx += 8) { rect(g, xx, Y + yy, 1, 3, S.roofD); rect(g, xx + 1, Y + yy, 3, 1, S.roofL); }
+      }
+      // gradient światła na połaci (od góry jaśniej)
+      g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(X - 3, Y + ridge, W + 6, Math.floor((RH - ridge) / 2));
+      rect(g, X - 3, Y + ridge - 1, W + 6, 3, shade(S.roof, -0.35)); rect(g, X - 3, Y + ridge - 1, W + 6, 1, S.roofL);
+      for (let xx = X - 3; xx < X + W + 3; xx += 4) px(g, xx, Y + ridge, shade(S.roofL, 0.15));
+      rect(g, X - 3, Y + RH - 3, W + 6, 2, shade(S.roofD, -0.25));
+      rect(g, X - 3, Y + RH - 1, W + 6, 1, '#9aa0a8'); // rynna
+      rect(g, X - 4, Y - 1, 1, RH, shade(S.roofD, -0.4)); rect(g, X + W + 3, Y - 1, 1, RH, shade(S.roofD, -0.4));
+      if (st === 'blazer') {
+        rect(g, X + W - 26, Y + ridge + 6, 8, 5, S.roofD); rect(g, X + 12, Y + ridge + 10, 6, 3, '#6a6a6a'); // łata i brakujące dachówki
+        line(g, X + 30, Y + ridge + 2, X + 40, Y + ridge + 12, '#5a6a3a'); // mech
+      }
       if (st === 'ryuki') {
-        rect(g, X - 3, Y, W + 6, RH, S.roof);
-        for (let yy = 0; yy < RH; yy += 4) {
-          rect(g, X - 3, Y + yy + 3, W + 6, 1, S.roofD);
-          for (let xx = X - 3 + ((yy / 4) % 2) * 3; xx < X + W + 3; xx += 6) rect(g, xx, Y + yy, 2, 3, S.roofL);
-        }
-        rect(g, X - 3, Y + Math.floor(RH * 0.35), W + 6, 3, '#2c2f38'); // kalenica
-        rect(g, X - 3, Y + Math.floor(RH * 0.35), W + 6, 1, S.roofL);
-        // zadarte rogi dachu
-        rect(g, X - 5, Y + RH - 4, 4, 3, S.roofD); rect(g, X + W + 1, Y + RH - 4, 4, 3, S.roofD);
-        px(g, X - 6, Y + RH - 6, S.roofD); px(g, X + W + 5, Y + RH - 6, S.roofD);
-        rect(g, X - 3, Y + RH - 2, W + 6, 2, '#2a2d35');
-      } else {
-        rect(g, X - 2, Y, W + 4, RH, S.roof);
-        const ridge = Math.floor(RH * 0.3);
-        rect(g, X - 2, Y, W + 4, ridge, S.roofD);
-        for (let yy = ridge + 2; yy < RH - 2; yy += 4) {
-          rect(g, X - 2, Y + yy + 3, W + 4, 1, S.roofD);
-          for (let xx = X - 2 + ((yy >> 2) % 2) * 4; xx < X + W + 2; xx += 8) rect(g, xx, Y + yy, 1, 3, S.roofD);
-        }
-        rect(g, X - 2, Y + ridge, W + 4, 2, S.roofL);
-        if (st === 'blazer') { rect(g, X + W - 26, Y + ridge + 6, 8, 5, S.roofD); rect(g, X + 12, Y + ridge + 10, 6, 3, '#6a6a6a'); }
-        rect(g, X - 2, Y + RH - 2, W + 4, 2, shade(S.roofD, -0.2));
+        // okno dachowe i antena satelitarna
+        const fx = X + Math.floor(W * 0.3);
+        rect(g, fx, Y + ridge + 3, 14, 9, '#2e3038'); rect(g, fx + 1, Y + ridge + 4, 12, 7, '#6f98b8'); rect(g, fx + 1, Y + ridge + 4, 12, 2, '#9cc0da'); rect(g, fx + 7, Y + ridge + 4, 1, 7, '#2e3038');
+        ellipse(g, X + W - 22, Y + 5, 4, 4, '#dcdcdc'); ellipse(g, X + W - 22, Y + 5, 2.5, 2.5, '#b8b8b8'); rect(g, X + W - 22, Y + 8, 1, 4, '#888');
       }
-      rect(g, X, Y + RH, W, 2, 'rgba(0,0,0,0.25)'); // cień okapu
       if (o.chimney != null) {
         const cx = X + o.chimney * T + 3;
-        rect(g, cx, Y - 6, 10, 14, '#8e4a3a'); rect(g, cx - 1, Y - 7, 12, 3, '#6e3a2e');
-        for (let yy = Y - 3; yy < Y + 8; yy += 3) rect(g, cx, yy, 10, 1, '#6e3a2e');
+        rect(g, cx, Y - 8, 10, 15, '#8e4a3a'); rect(g, cx - 1, Y - 9, 12, 3, '#6e3a2e'); rect(g, cx + 2, Y - 9, 6, 1, '#2a1a14');
+        for (let yy = Y - 5; yy < Y + 7; yy += 3) { rect(g, cx, yy, 10, 1, '#6e3a2e'); px(g, cx + ((yy / 3) % 2 ? 4 : 7), yy + 1, '#6e3a2e'); }
+        rect(g, cx, Y - 6, 2, 13, '#a85a48');
       }
     });
   }
 
   window(g, X, Y, st, S) {
-    if (st === 'ryuki') {
-      rect(g, X + 1, Y, 14, 12, S.trim); rect(g, X + 2, Y + 1, 12, 10, '#f3efe4');
-      rect(g, X + 7, Y + 1, 1, 10, S.trim); rect(g, X + 2, Y + 5, 12, 1, S.trim);
-      return;
-    }
-    rect(g, X + 1, Y, 14, 13, '#efeee8');
-    rect(g, X + 2, Y + 1, 12, 11, '#5a83a6');
-    rect(g, X + 2, Y + 1, 12, 3, '#6f97b9');
-    line(g, X + 4, Y + 10, X + 9, Y + 2, '#a6c6df');
-    rect(g, X + 7, Y + 1, 1, 11, '#efeee8'); rect(g, X + 2, Y + 6, 12, 1, '#efeee8');
-    rect(g, X, Y + 13, 16, 2, '#cfcdc4');
+    // rama, szyba z odbiciem nieba, parapet, firanki
+    rect(g, X, Y - 1, 16, 15, shade(S.wall, -0.3));
+    rect(g, X + 1, Y, 14, 13, st === 'blazer' ? '#e4dfcc' : '#fbfbf8');
+    const gl = g.createLinearGradient(0, Y + 1, 0, Y + 12); gl.addColorStop(0, '#9fc8e4'); gl.addColorStop(1, '#4f7898');
+    g.fillStyle = gl; g.fillRect(X + 2, Y + 1, 12, 11);
+    line(g, X + 3, Y + 9, X + 8, Y + 2, 'rgba(255,255,255,0.55)'); line(g, X + 5, Y + 10, X + 10, Y + 3, 'rgba(255,255,255,0.3)');
+    rect(g, X + 7, Y + 1, 2, 11, st === 'blazer' ? '#e4dfcc' : '#fbfbf8');
+    rect(g, X - 1, Y + 13, 18, 2, '#d8d6cf'); rect(g, X - 1, Y + 15, 18, 1, 'rgba(0,0,0,0.25)');
     if (st === 'blazer') {
       // brudna firanka i taśma na pękniętej szybie
       rect(g, X + 2, Y + 1, 4, 11, '#d8cfae'); rect(g, X + 3, Y + 1, 1, 11, '#bfb491');
-      line(g, X + 9, Y + 2, X + 13, Y + 9, '#e8e3c8');
+      line(g, X + 9, Y + 2, X + 13, Y + 9, '#e8e3c8'); line(g, X + 10, Y + 6, X + 13, Y + 5, '#e8e3c8');
+    } else if (st === 'neighbor') {
+      rect(g, X + 2, Y + 1, 3, 11, '#f4eee2'); rect(g, X + 11, Y + 1, 3, 11, '#f4eee2');
+      rect(g, X - 1, Y + 15, 18, 3, '#8a5a32'); for (let i = 0; i < 6; i++) px(g, X + 1 + i * 3, Y + 15, ['#e8457c', '#f2d13a', '#ffffff'][i % 3]);
+    } else if (st === 'ryuki') {
+      // kaseta rolety i równiutko upięte zasłony
+      rect(g, X, Y - 3, 16, 3, '#dedad2'); rect(g, X, Y - 1, 16, 1, '#b8b4ac');
+      rect(g, X + 2, Y + 1, 2, 11, '#e9e2d0'); rect(g, X + 12, Y + 1, 2, 11, '#e9e2d0');
     }
   }
 
@@ -407,7 +455,7 @@ export class Painter {
   tree(x, y, kind = 'oak') {
     const m = this.m;
     m.block(x, y, 1, 1);
-    const P = kind === 'maple' ? { d: '#8a2a22', m: '#c2432f', l: '#e8704a', ll: '#f5a070', r: 15 } : kind === 'pine' ? { d: '#234a2c', m: '#2f6238', l: '#46804b', ll: '#5f9a5f', r: 18 } : { d: '#2f5f26', m: '#3f7d30', l: '#58a03f', ll: '#7cc05a', r: 22 };
+    const P = kind === 'maple' ? { d: '#8a2a22', m: '#c2432f', l: '#e8704a', ll: '#f5a070', r: 15 } : kind === 'apple' ? { d: '#2f6426', m: '#46883a', l: '#62a84c', ll: '#86c466', r: 15, fruit: '#d8322a' } : kind === 'pine' ? { d: '#234a2c', m: '#2f6238', l: '#46804b', ll: '#5f9a5f', r: 18 } : { d: '#2f5f26', m: '#3f7d30', l: '#58a03f', ll: '#7cc05a', r: 22 };
     this.obj(y, (lo, up) => {
       const cx = x * T + 8, base = y * T + 14;
       // cień korony na ziemi
@@ -418,9 +466,16 @@ export class Painter {
       // korona na warstwie górnej (postacie przechodzą „pod drzewem”)
       const cy = base - 14 - P.r * 0.7;
       if (kind === 'pine') {
-        for (const [ox, oy, rr] of [[-9, 6, 9], [9, 2, 8], [0, -6, 10], [-6, -14, 7], [6, -16, 6]]) {
-          ellipse(up, cx + ox, cy + oy + 1, rr + 1, rr * 0.55 + 1, C.out);
-          ellipse(up, cx + ox, cy + oy, rr, rr * 0.55, P.m); ellipse(up, cx + ox - 1, cy + oy - 1, rr * 0.7, rr * 0.35, P.l);
+        // świerk: stożek z warstw gałęzi
+        const top = base - 46;
+        for (let yy = 0; yy < 40; yy++) {
+          const Y = top + yy, tier = yy % 10;
+          const half = Math.round(2 + yy * 0.32 + tier * 0.55);
+          rect(up, cx - half - 1, Y, half * 2 + 3, 1, C.out);
+          rect(up, cx - half, Y, half * 2 + 1, 1, P.m);
+          rect(up, cx - half, Y, Math.max(1, Math.round(half * 0.7)), 1, P.l);
+          if (tier > 7) rect(up, cx - half, Y, half * 2 + 1, 1, P.d);
+          if (tier === 3) px(up, cx - half + 1, Y, P.ll);
         }
         return;
       }
@@ -433,6 +488,7 @@ export class Painter {
         ellipse(up, bx - 1.5, by - 1.5, P.r * 0.22, P.r * 0.18, P.l);
       }
       for (let i = 0; i < 10; i++) px(up, cx - P.r * 0.5 + H(i, x, 123) * P.r, cy - P.r * 0.6 + H(y, i, 124) * P.r * 0.6, P.ll);
+      if (P.fruit) for (let i = 0; i < 9; i++) { const fx = cx - P.r * 0.7 + H(i, x + 5, 125) * P.r * 1.4, fy = cy - P.r * 0.5 + H(y + 5, i, 126) * P.r * 1.1; rect(up, Math.round(fx), Math.round(fy), 2, 2, P.fruit); px(up, Math.round(fx), Math.round(fy), '#ff8a7a'); }
     });
   }
 
@@ -466,29 +522,121 @@ export class Painter {
   }
 
   // -------------------------------------------------------------------------------------------
-  // ogród japoński
+  // ogród Ryukiego (zwyczajny, wypielęgnowany)
   // -------------------------------------------------------------------------------------------
-  lantern(x, y) {
+  /** Lampka ogrodowa (solarna) na słupku. */
+  gardenLamp(x, y) {
     this.m.block(x, y, 1, 1, false);
     this.obj(y, (lo, up) => {
       const X = x * T, Y = y * T;
-      const G1 = '#9d9a92', G2 = '#7b7870', G3 = '#c2bfb6';
-      lo.fillStyle = 'rgba(0,0,0,0.22)'; lo.beginPath(); lo.ellipse(X + 9, Y + 14, 7, 2.5, 0, 0, 7); lo.fill();
-      rect(lo, X + 4, Y + 11, 8, 4, G2); rect(lo, X + 6, Y + 2, 4, 10, G1); rect(lo, X + 6, Y + 2, 1, 10, G3);
-      // głowica (nad postaciami)
-      rect(up, X + 3, Y - 6, 10, 8, G1); rect(up, X + 5, Y - 4, 6, 4, '#ffdf8a'); rect(up, X + 7, Y - 4, 2, 4, G2);
-      rect(up, X + 1, Y - 9, 14, 3, G2); rect(up, X + 2, Y - 10, 12, 1, G3); rect(up, X + 7, Y - 12, 2, 2, G1);
+      lo.fillStyle = 'rgba(0,0,0,0.2)'; lo.beginPath(); lo.ellipse(X + 9, Y + 14, 5, 2, 0, 0, 7); lo.fill();
+      rect(lo, X + 7, Y + 2, 2, 13, '#2e3036'); rect(lo, X + 7, Y + 2, 1, 13, '#4a4e58');
+      rect(up, X + 5, Y - 4, 6, 6, '#2e3036'); rect(up, X + 6, Y - 3, 4, 4, '#f6eec0'); rect(up, X + 6, Y - 3, 1, 4, '#ffffff');
+      rect(up, X + 4, Y - 6, 8, 2, '#3a3d45'); rect(up, X + 5, Y - 7, 6, 1, '#6a8aa8');
     });
   }
 
-  bonsai(x, y) {
+  /** Tuja: wysoki, gęsty, stożkowy krzew (zasłania widok). */
+  thuja(x, y) {
+    this.m.block(x, y, 1, 1, true);
+    this.obj(y, (lo, up) => {
+      const cx = x * T + 8, base = y * T + 15;
+      lo.fillStyle = 'rgba(0,0,0,0.25)'; lo.beginPath(); lo.ellipse(cx + 3, base - 1, 8, 3, 0, 0, 7); lo.fill();
+      rect(lo, cx - 1, base - 3, 3, 3, '#5a3a22');
+      const draw = (g, clipTop, clipBot) => {
+        for (let yy = 0; yy < 30; yy++) {
+          const Y = base - 3 - yy; if (Y < clipTop || Y >= clipBot) continue;
+          const half = Math.max(1, Math.round(7 * (1 - yy / 31) + (yy % 4 === 0 ? 0.6 : 0)));
+          rect(g, cx - half - 1, Y, half * 2 + 3, 1, C.out);
+          rect(g, cx - half, Y, half * 2 + 1, 1, '#2f6a30');
+          rect(g, cx - half, Y, Math.max(1, half - 1), 1, '#3f8a3c');
+          if (yy % 3 === 1) px(g, cx - half + 1, Y, '#5aa84e');
+          rect(g, cx + half - 1, Y, 2, 1, '#245624');
+        }
+      };
+      draw(lo, y * T, base + 1); draw(up, base - 40, y * T);
+      px(up, cx, base - 34, C.out);
+    });
+  }
+
+  /** Podwyższona grządka z warzywami: 'tomato' (wielkie pomidory) albo 'cabbage'. */
+  raisedBed(x, y, w, kind = 'tomato') {
+    this.m.block(x, y, w, 1, false);
+    this.obj(y, (lo, up) => {
+      const X = x * T, Y = y * T, W = w * T;
+      lo.fillStyle = 'rgba(0,0,0,0.2)'; lo.fillRect(X + 2, Y + 13, W, 3);
+      rect(lo, X, Y + 4, W, 11, C.out); rect(lo, X + 1, Y + 5, W - 2, 9, '#8a5a32'); rect(lo, X + 1, Y + 5, W - 2, 1, '#a8743f');
+      for (let i = 4; i < W; i += 8) rect(lo, X + i, Y + 6, 1, 8, '#6b4426');
+      rect(lo, X + 2, Y + 4, W - 4, 3, '#4a3020');
+      if (kind === 'cabbage') {
+        for (let i = 0; i < w * 2; i++) { const cx = X + 4 + i * 8, cy = Y + 5; ellipse(lo, cx, cy, 3.6, 3, C.out); ellipse(lo, cx, cy, 3, 2.5, '#8cc46a'); ellipse(lo, cx - 1, cy - 1, 1.6, 1.2, '#b8e090'); }
+      } else {
+        for (let i = 0; i < w * 2; i++) {
+          const cx = X + 4 + i * 8;
+          rect(lo, cx, Y - 8, 1, 13, '#c8a870'); // tyczka
+          for (let k = 0; k < 4; k++) ellipse(lo, cx + (k % 2 ? 2 : -2), Y - 6 + k * 3, 2.6, 1.6, k % 2 ? '#3f8a3c' : '#4f9a42');
+          for (const [ox, oy] of [[-2, -2], [2, 1], [-1, 3]]) { ellipse(lo, cx + ox, Y + oy, 1.8, 1.8, C.out); ellipse(lo, cx + ox, Y + oy, 1.3, 1.3, '#e0402a'); px(lo, cx + ox - 1, Y + oy - 1, '#ff9a8a'); }
+        }
+      }
+      void up;
+    });
+  }
+
+  /** Szklarnia 2×2 (szkło przejrzyste: nie zasłania widoku). */
+  greenhouse(x, y) {
+    this.m.block(x, y, 2, 2, false);
+    this.obj(y + 1, (lo, up) => {
+      const X = x * T, Y = y * T;
+      lo.fillStyle = 'rgba(0,0,0,0.18)'; lo.fillRect(X + 3, Y + 29, 32, 4);
+      rect(lo, X, Y + 6, 32, 26, '#e8eef0');
+      rect(lo, X + 1, Y + 7, 30, 24, 'rgba(160,210,220,0.55)');
+      for (let i = 0; i < 4; i++) { ellipse(lo, X + 5 + i * 7, Y + 24, 3, 3, '#3f8a3c'); px(lo, X + 5 + i * 7, Y + 23, '#e0402a'); }
+      for (let i = 0; i <= 32; i += 8) rect(lo, X + Math.min(i, 31), Y + 6, 1, 26, '#f6f8f8');
+      rect(lo, X, Y + 18, 32, 1, '#f6f8f8');
+      line(lo, X + 3, Y + 16, X + 9, Y + 9, 'rgba(255,255,255,0.7)');
+      rect(up, X - 1, Y - 2, 34, 9, '#d8e4e8'); rect(up, X, Y - 1, 32, 7, 'rgba(170,215,225,0.85)');
+      for (let i = 0; i <= 32; i += 8) rect(up, X + Math.min(i, 31), Y - 1, 1, 7, '#f6f8f8');
+      rect(up, X - 1, Y + 2, 34, 1, '#f6f8f8');
+    });
+  }
+
+  /** Grill węglowy na tarasie. */
+  grill(x, y) {
     this.m.block(x, y, 1, 1, false);
     this.obj(y, (lo) => {
       const X = x * T, Y = y * T;
-      rect(lo, X + 1, Y + 9, 14, 3, '#7a4f2c'); rect(lo, X + 2, Y + 12, 2, 4, '#5e3c20'); rect(lo, X + 12, Y + 12, 2, 4, '#5e3c20');
-      rect(lo, X + 4, Y + 6, 8, 3, '#4a6e8c'); rect(lo, X + 4, Y + 6, 8, 1, '#6a8eac');
-      line(lo, X + 8, Y + 6, X + 6, Y + 2, '#6b4426'); line(lo, X + 7, Y + 4, X + 10, Y + 1, '#6b4426');
-      ellipse(lo, X + 5, Y + 2, 3.5, 2, '#2f6238'); ellipse(lo, X + 11, Y + 1, 3, 1.8, '#3a7444'); ellipse(lo, X + 8, Y - 1, 2.6, 1.6, '#46804b');
+      lo.fillStyle = 'rgba(0,0,0,0.2)'; lo.beginPath(); lo.ellipse(X + 9, Y + 14, 6, 2, 0, 0, 7); lo.fill();
+      line(lo, X + 4, Y + 14, X + 6, Y + 7, '#2e2e33'); line(lo, X + 12, Y + 14, X + 10, Y + 7, '#2e2e33'); line(lo, X + 8, Y + 14, X + 8, Y + 7, '#2e2e33');
+      ellipse(lo, X + 8, Y + 4, 6, 4.4, C.out); ellipse(lo, X + 8, Y + 4, 5, 3.6, '#2a2a30'); ellipse(lo, X + 6, Y + 3, 2, 1.2, '#5a5a66');
+      rect(lo, X + 7, Y - 1, 2, 1, '#9a9aa0');
+    });
+  }
+
+  /** Stolik ogrodowy z krzesłami i parasolem (2 kafelki). */
+  gardenTable(x, y) {
+    this.m.block(x, y, 2, 1, false);
+    this.obj(y, (lo, up) => {
+      const X = x * T, Y = y * T;
+      lo.fillStyle = 'rgba(0,0,0,0.18)'; lo.beginPath(); lo.ellipse(X + 18, Y + 14, 15, 3, 0, 0, 7); lo.fill();
+      for (const cx of [X + 4, X + 28]) { rect(lo, cx - 3, Y + 2, 7, 12, C.out); rect(lo, cx - 2, Y + 3, 5, 5, '#f0eee6'); rect(lo, cx - 2, Y + 8, 5, 5, '#d8d4c8'); }
+      ellipse(lo, X + 16, Y + 8, 9, 5, C.out); ellipse(lo, X + 16, Y + 8, 8, 4.2, '#f4f2ec'); ellipse(lo, X + 14, Y + 7, 3, 1.6, '#ffffff');
+      rect(lo, X + 15, Y + 9, 2, 6, '#b8b4ac');
+      rect(lo, X + 19, Y + 5, 3, 3, '#e05a2a'); // dzbanek z kompotem
+      rect(up, X + 15, Y - 14, 2, 14, '#e8e4dc');
+      for (let i = 0; i < 8; i++) { ellipse(up, X + 16, Y - 16, 14 - i * 0.3, 5, i % 2 ? '#2f6aa8' : '#3a7ec0'); }
+      for (let a = 0; a < 8; a++) { const ex = X + 16 + Math.cos(a * 0.785) * 13, ey = Y - 16 + Math.sin(a * 0.785) * 4.6; line(up, X + 16, Y - 16, Math.round(ex), Math.round(ey), a % 2 ? '#f4f2ec' : '#2a5a90'); }
+      ellipse(up, X + 16, Y - 17, 2, 1, '#f4f2ec');
+    });
+  }
+
+  /** Poidełko dla ptaków. */
+  birdbath(x, y) {
+    this.m.block(x, y, 1, 1, false);
+    this.obj(y, (lo) => {
+      const X = x * T, Y = y * T;
+      lo.fillStyle = 'rgba(0,0,0,0.2)'; lo.beginPath(); lo.ellipse(X + 9, Y + 14, 6, 2, 0, 0, 7); lo.fill();
+      rect(lo, X + 6, Y + 6, 4, 9, C.out); rect(lo, X + 7, Y + 6, 2, 8, '#c8c2b6'); rect(lo, X + 4, Y + 13, 8, 2, '#b0aa9e');
+      ellipse(lo, X + 8, Y + 4, 7, 3.4, C.out); ellipse(lo, X + 8, Y + 4, 6, 2.6, '#d8d2c6'); ellipse(lo, X + 8, Y + 4, 4.4, 1.6, '#6aa6d6'); px(lo, X + 6, Y + 3, '#ffffff');
     });
   }
 
@@ -496,13 +644,15 @@ export class Painter {
     this.m.block(x, y, 1, 1, false);
     this.obj(y, (lo) => {
       const X = x * T + 8, Y = y * T + 10;
+      lo.fillStyle = 'rgba(0,0,0,0.2)'; lo.beginPath(); lo.ellipse(X + 2, Y + 3, big ? 7 : 5, 2.4, 0, 0, 7); lo.fill();
       ellipse(lo, X, Y + 1, big ? 7.5 : 5.5, big ? 5 : 3.8, C.out);
       ellipse(lo, X, Y, big ? 7 : 5, big ? 4.5 : 3.4, C.rock);
       ellipse(lo, X - 1.5, Y - 1.5, big ? 3.5 : 2.5, big ? 2 : 1.4, C.rockL);
+      px(lo, X + 2, Y + 1, C.rockD); px(lo, X - 2, Y + 2, '#6a8a4a');
     });
   }
 
-  /** Kamienne płyty na żwirze/trawie (przechodnie). */
+  /** Kamienne płyty na trawie (przechodnie). */
   stepStone(x, y) {
     this.obj(y, (lo) => {
       const X = x * T + 8 + Math.round((H(x, y, 151) - 0.5) * 3), Y = y * T + 8 + Math.round((H(y, x, 152) - 0.5) * 3);
@@ -510,22 +660,6 @@ export class Painter {
       ellipse(lo, X, Y, 5.6, 4.2, '#a8a59d');
       ellipse(lo, X - 1, Y - 1, 3, 2, '#bebbb3');
     }, -1);
-  }
-
-  bamboo(x, y) {
-    this.m.block(x, y, 1, 1);
-    this.obj(y, (lo, up) => {
-      const X = x * T, Y = y * T;
-      for (const [ox, hh] of [[3, 30], [8, 38], [12, 26]]) {
-        const top = Y + 14 - hh;
-        for (const [g2, y0, y1] of [[lo, Math.max(top, Y), Y + 15], [up, top, Y]]) {
-          if (y1 <= y0) continue;
-          rect(g2, X + ox, y0, 2, y1 - y0, '#6aa84f'); rect(g2, X + ox, y0, 1, y1 - y0, '#8cc46a');
-          for (let yy = y0 + 3; yy < y1; yy += 6) rect(g2, X + ox, yy, 2, 1, '#3f7a35');
-        }
-        ellipse(up, X + ox + 1, top, 4, 2, '#4f9a3a'); ellipse(up, X + ox + 3, top + 3, 3, 1.5, '#6ab04c');
-      }
-    });
   }
 
   // -------------------------------------------------------------------------------------------
@@ -617,6 +751,42 @@ export class Painter {
       rect(up, X + 7, Y - 20, 2, 21, '#4a4e58'); rect(up, X + 7, Y - 22, 8, 2, '#4a4e58'); rect(up, X + 11, Y - 20, 5, 3, '#f4e7b0'); rect(up, X + 11, Y - 21, 5, 1, '#3a3d45');
     });
   }
+  hydrant(x, y) {
+    this.m.block(x, y, 1, 1, false);
+    this.obj(y, (lo) => {
+      const X = x * T, Y = y * T;
+      lo.fillStyle = 'rgba(0,0,0,0.22)'; lo.beginPath(); lo.ellipse(X + 9, Y + 14, 5, 2, 0, 0, 7); lo.fill();
+      rect(lo, X + 5, Y + 2, 6, 13, C.out); rect(lo, X + 6, Y + 3, 4, 11, '#d23a2e'); rect(lo, X + 6, Y + 3, 1, 11, '#f06a5a');
+      rect(lo, X + 3, Y + 6, 10, 3, C.out); rect(lo, X + 4, Y + 7, 8, 1, '#b82a20');
+      ellipse(lo, X + 8, Y + 2, 3, 2, C.out); ellipse(lo, X + 8, Y + 2, 2, 1.2, '#e8e8e8');
+    });
+  }
+  /** Tabliczka z nazwą ulicy. */
+  streetSign(x, y, text = 'ul. Lipowa') {
+    this.m.block(x, y, 1, 1, false);
+    this.obj(y, (lo, up) => {
+      const X = x * T, Y = y * T;
+      rect(lo, X + 7, Y, 2, 15, '#6a707a'); rect(lo, X + 7, Y, 1, 15, '#9aa0a8');
+      rect(up, X - 4, Y - 12, 24, 9, '#1d1416'); rect(up, X - 3, Y - 11, 22, 7, '#2a5aa0'); rect(up, X - 3, Y - 11, 22, 1, '#4a7ac0');
+      for (let i = 0; i < 16; i++) if (H(i, 7, 401) < 0.75) px(up, X - 1 + i, Y - 8, '#ffffff');
+      rect(up, X + 7, Y - 3, 2, 3, '#6a707a');
+      void text;
+    });
+  }
+  bench(x, y) {
+    this.m.block(x, y, 2, 1, false);
+    this.obj(y, (lo) => {
+      const X = x * T, Y = y * T;
+      lo.fillStyle = 'rgba(0,0,0,0.2)'; lo.fillRect(X + 2, Y + 13, 30, 3);
+      rect(lo, X + 1, Y + 1, 30, 13, C.out);
+      for (let i = 0; i < 3; i++) { rect(lo, X + 2, Y + 2 + i * 3, 28, 2, '#a8743f'); rect(lo, X + 2, Y + 2 + i * 3, 28, 1, '#c99360'); }
+      rect(lo, X + 2, Y + 11, 28, 2, '#8a5a32');
+      for (const lx of [3, 27]) rect(lo, X + lx, Y + 10, 2, 5, '#2e3036');
+    });
+  }
+  drain(x, y, top = true) {
+    this.obj(y, (lo) => { const X = x * T + 4, Y = y * T + (top ? 3 : 9); rect(lo, X, Y, 8, 4, '#2a2b30'); for (let i = 1; i < 8; i += 2) rect(lo, X + i, Y + 1, 1, 2, '#55575e'); }, -1);
+  }
   manhole(x, y) {
     this.obj(y, (lo) => { ellipse(lo, x * T + 8, y * T + 8, 5.5, 4.5, '#2f3036'); ellipse(lo, x * T + 8, y * T + 8, 4.5, 3.6, '#5a5c63'); for (let i = -2; i <= 2; i += 2) rect(lo, x * T + 5, y * T + 8 + i, 7, 1, '#3e4048'); }, -1);
   }
@@ -654,6 +824,19 @@ export class Painter {
       this.m.block(x + i, y, 1, 1);
       this.obj(y, (lo) => { rect(lo, (x + i) * T, y * T, T, T, '#3b2f28'); rect(lo, (x + i) * T, y * T, T, 4, '#5a4638'); });
     }
+  }
+  /** Okno w dolnej ścianie pokoju (od strony ulicy), widziane z góry: parapet i szyba. */
+  frontWindow(x, y) {
+    this.obj(y, (lo) => {
+      const X = x * T, Y = y * T;
+      rect(lo, X + 1, Y + 3, 14, 10, '#e9e4d6');
+      const gl = lo.createLinearGradient(0, Y + 4, 0, Y + 12); gl.addColorStop(0, '#b8dcf2'); gl.addColorStop(1, '#78a8c8');
+      lo.fillStyle = gl; lo.fillRect(X + 2, Y + 5, 12, 7);
+      rect(lo, X + 7, Y + 5, 2, 7, '#e9e4d6');
+      rect(lo, X, Y + 1, 16, 3, '#d8d0bc'); rect(lo, X, Y + 1, 16, 1, '#f4efe2'); // parapet
+      rect(lo, X + 11, Y - 1, 3, 3, '#b8623a'); ellipse(lo, X + 12.5, Y - 2, 2.5, 1.8, '#4f9a3a'); // kaktus w doniczce
+      rect(lo, X + 1, Y + 5, 2, 7, '#d8cfae'); rect(lo, X + 13, Y + 5, 2, 7, '#d8cfae');
+    }, 2);
   }
   /** Przedmiot na ścianie (okno, plakat) — bez kolizji (ściana już blokuje). */
   wallItem(kind, x, y, col = '#c23b3b') {
@@ -767,6 +950,7 @@ export class Painter {
 // obrazy obiektów-zdarzeń (brama, konewka, roślina, deska, ryby)
 // ---------------------------------------------------------------------------------------------
 export function objectImage(kind) {
+  if (kind === 'hotdog') return hotdogImage();
   if (kind === 'gate') {
     // furtka w wysokim płocie: klatka 0 zamknięta (z kłódką), 1 otwarta
     const { c, g } = makeCanvas(32, 28);
@@ -811,9 +995,13 @@ export function objectImage(kind) {
         line(g, X + 8, 15, X + 9, 9, '#7a8a3a'); line(g, X + 9, 9, X + 12, 11, '#7a8a3a');
         ellipse(g, X + 12, 12, 2, 1, '#9a8a3a'); ellipse(g, X + 6, 12, 2, 1, '#8a7a3a'); px(g, X + 12, 13, '#7a6a2a');
       } else if (f === 1) {
-        rect(g, X + 7, 6, 2, 10, '#3f7a35');
-        for (const [ox, oy] of [[-4, 8], [3, 6], [-3, 3], [3, 1]]) ellipse(g, X + 8 + ox, oy + 2, 3, 1.6, '#4f9a3a');
-        ellipse(g, X + 5, 11, 1.6, 1.6, '#e0402a'); ellipse(g, X + 11, 8, 1.4, 1.4, '#e0402a');
+        // po podlaniu: łodyżka trochę prostsza, jeden listek uniesiony, ziemia mokra; bez pomidorów
+        rect(g, X + 5, 15, 6, 1, '#3a2614');
+        line(g, X + 8, 15, X + 8, 9, '#6f9a3a'); line(g, X + 8, 9, X + 10, 7, '#6f9a3a');
+        ellipse(g, X + 11, 7, 2.2, 1.1, '#7aa83e'); px(g, X + 12, 6, '#9ac65a');
+        ellipse(g, X + 5.5, 12, 2, 1, '#8a8a3a'); px(g, X + 4, 13, '#7a6a2a');
+        ellipse(g, X + 10.5, 11.5, 1.8, 0.9, '#7a9a3a');
+        px(g, X + 6, 16, '#9fd0ff');
       } else {
         rect(g, X + 7, 0, 2, 16, '#3f7a35');
         for (const [ox, oy] of [[-5, 10], [4, 8], [-4, 4], [4, 2], [-2, 0]]) ellipse(g, X + 8 + ox, oy + 2, 4, 2, '#4f9a3a');
@@ -826,8 +1014,8 @@ export function objectImage(kind) {
     const { c, g } = makeCanvas(40, 10);
     for (let f = 0; f < 4; f++) {
       const X = f * 10, wig = [0, 1, 0, -1][f];
-      ellipse(g, X + 5, 5, 3.6, 1.8, '#f08a3a'); ellipse(g, X + 4, 5, 1.6, 1, '#ffffff');
-      px(g, X + 1, 4 + wig, '#f08a3a'); px(g, X + 1, 6 + wig, '#f08a3a'); px(g, X + 0, 5 + wig, '#f0a05a');
+      ellipse(g, X + 5, 5, 3.4, 1.7, '#f2a020'); ellipse(g, X + 5, 4.5, 2, 0.8, '#ffd060');
+      px(g, X + 1, 4 + wig, '#f2a020'); px(g, X + 1, 6 + wig, '#f2a020'); px(g, X + 0, 5 + wig, '#ffc040'); px(g, X + 0, 3 + wig, '#f2a020'); px(g, X + 0, 7 + wig, '#f2a020');
       px(g, X + 8, 5, '#1d1416');
     }
     return { c, w: 10, h: 10, ox: 3, oy: 3, frames: 4, fps: 5 };

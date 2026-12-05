@@ -1,0 +1,9 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#223;display:flex;flex-wrap:wrap;gap:6px;padding:6px}canvas{width:var(--s,220px);height:var(--s,220px)}</style></head><body style="--s:var(--sz)">
+<script type="module">
+import { buildPortrait, PORTRAITS } from '../www/js/art/portraits.js';
+const q = new URLSearchParams(location.search);
+document.body.style.setProperty('--s', (q.get('s') || 220) + 'px');
+const list = q.get('n') ? q.get('n').split(',') : PORTRAITS;
+for (const n of list) document.body.appendChild(buildPortrait(n));
+window.__ready = true;
+</script></body></html>

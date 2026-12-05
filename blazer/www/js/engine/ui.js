@@ -99,10 +99,12 @@ export class MessageBox {
       const fs = bh - 2 * pad;
       const img = art.face(this.face);
       if (img) {
-        G.imageSmoothingEnabled = false;
+        G.imageSmoothingEnabled = img.width > 64;
+        G.imageSmoothingQuality = 'high';
         G.fillStyle = 'rgba(0,0,0,0.35)'; G.fillRect(bx + pad, by + pad, fs, fs);
         G.drawImage(img, bx + pad, by + pad, fs, fs);
-        G.strokeStyle = 'rgba(230,236,255,0.6)'; G.lineWidth = u; G.strokeRect(bx + pad, by + pad, fs, fs);
+        G.imageSmoothingEnabled = false;
+        G.strokeStyle = 'rgba(230,236,255,0.75)'; G.lineWidth = 1.5 * u; G.strokeRect(bx + pad, by + pad, fs, fs);
       }
       tx += fs + pad;
     }
