@@ -1,6 +1,6 @@
 {
   "name": "blazer",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "private": true,
   "type": "module",
   "description": "Blazer – przygodowa gra RPG 2D z widokiem z góry (klasyczny styl RPG Makera)",

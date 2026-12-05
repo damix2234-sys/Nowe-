@@ -10,6 +10,8 @@ const FILES = {
   blazer: { walk: 'img/blazer_walk.png', ...faces('blazer', ['happy', 'shock', 'scared', 'sly', 'sad', 'hungry', 'eat', 'sleep']) },
   rudy: { walk: 'img/rudy_walk.png', ...faces('rudy', ['happy', 'shock', 'hurt', 'angry', 'scared', 'sad', 'serious']) },
   rudy_hd: { walk: 'img/rudy_hd_walk.png' },
+  // bez kaszkietu (włosy dorysowane przez tools/rudy_nocap.py) + sam kaszkiet
+  rudy_nocap: { walk: 'img/rudy_nocap_walk.png', cap: 'img/rudy_cap.png' },
 };
 const IMG = {};
 
@@ -142,46 +144,6 @@ function crop(src, h) {
 
 /** Zdejmuje kaszkiet z klatki (ciemne piksele u góry głowy): zwraca obraz kaszkietu,
  *  a w klatce w jego miejscu zostają potargane brązowe włosy. */
-function takeCap(c) {
-  const g = c.getContext('2d');
-  const W = c.width, H = Math.floor(c.height * 0.3);
-  const im = g.getImageData(0, 0, W, H), d = im.data;
-  // kolor włosów: najczęstszy brązowy odcień w pasie pod daszkiem
-  let hr = 0, hg = 0, hb = 0, n = 0;
-  const below = g.getImageData(0, H, W, Math.floor(c.height * 0.1)).data;
-  for (let i = 0; i < below.length; i += 4) {
-    const r = below[i], gg = below[i + 1], b = below[i + 2];
-    if (below[i + 3] > 200 && r > 70 && r < 150 && r - b > 25 && gg < r) { hr += r; hg += gg; hb += b; n++; }
-  }
-  if (n) { hr /= n; hg /= n; hb /= n; } else { hr = 92; hg = 56; hb = 36; }
-  const capC = canvas(W, H), cd = capC.g.createImageData(W, H);
-  let minX = W, maxX = 0, minY = H, maxY = 0;
-  // granica kaszkietu: najniższy wiersz, w którym dominują ciemne piksele
-  for (let y = 0; y < H; y++) {
-    let dark = 0, solid = 0;
-    for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (d[i + 3] > 128) { solid++; const l = d[i] + d[i + 1] + d[i + 2]; if (l < 210) dark++; } }
-    if (solid && dark / solid > 0.7) maxY = Math.max(maxY, y);
-  }
-  for (let y = 0; y <= maxY; y++) for (let x = 0; x < W; x++) {
-    const i = (y * W + x) * 4;
-    if (d[i + 3] < 30) continue;
-    for (let k = 0; k < 4; k++) cd.data[i + k] = d[i + k];
-    minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y);
-    // na klatce: włosy w miejscu kaszkietu, tylko w środkowej części (bez daszka), reszta przezroczysta
-    const t = (x - W / 2) / (W * 0.19), u2 = (y - maxY) / (maxY * 0.55 + 1);
-    if (t * t + u2 * u2 < 1) {
-      const sh = ((x * 7 + y * 13) % 5) / 10 + 0.75;
-      d[i] = hr * sh; d[i + 1] = hg * sh; d[i + 2] = hb * sh; d[i + 3] = 255;
-    } else d[i + 3] = 0;
-  }
-  g.putImageData(im, 0, 0);
-  capC.g.putImageData(cd, 0, 0);
-  const w = maxX - minX + 1, h = maxY - minY + 1;
-  const out = canvas(w, h);
-  out.g.drawImage(capC.c, minX, minY, w, h, 0, 0, w, h);
-  return { c: out.c, w, h, ox: 8 - w / K / 2, oy: 12 - h / K, k: K };
-}
-
 /** Arkusz HD postaci z pozami (te same nazwy póz co w wersji pikselowej). */
 export function buildHDSheet(name) {
   const img = IMG[name].walk;
@@ -223,13 +185,11 @@ export function buildHDSheet(name) {
       P.tiedS = pose(c, -4, -22);
     }
   }
-  if (name === 'rudy' || name === 'rudy_hd') {
-    const base = IMG.rudy.walk;
-    // powalony na plecy, bez kaszkietu (kaszkiet spada osobno)
-    const f = frame(base, 0, 1);
-    const cap = takeCap(f);
-    P.down = pose(rotate(f, true), -10, -4);
-    P.cap = cap;
+  if (name.startsWith('rudy') && IMG.rudy_nocap && IMG.rudy_nocap.walk) {
+    // powalony na plecy, bez kaszkietu (kaszkiet leży osobno)
+    P.down = pose(rotate(frame(IMG.rudy_nocap.walk, 0, 1), true), -10, -4);
+    const ci = IMG.rudy_nocap.cap;
+    if (ci) { const { c, g } = canvas(ci.width, ci.height); g.drawImage(ci, 0, 0); P.cap = { c, w: c.width, h: c.height, ox: 8 - c.width / K / 2, oy: 14 - c.height / K, k: K }; }
   }
   for (const pn of Object.keys(P)) if (pn.endsWith('L') && !P[pn.slice(0, -1) + 'R']) { const p = P[pn]; P[pn.slice(0, -1) + 'R'] = { ...p, c: flip(p.c) }; }
   return { c: img, fw: FW * K, fh: FH * K, k: K, dw: FW, dh: FH, poses: P };

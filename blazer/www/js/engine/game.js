@@ -170,6 +170,8 @@ export class Game {
     if (!ev) ev = W.actors.find((e) => e !== p && e.trigger === 'action' && e.priority === 'below' && e.x === p.x && e.y === p.y && this.condOk(e));
     // przez ladę/stół: dwa kafelki dalej
     if (!ev) { const a2 = W.actors.find((e) => e !== p && e.trigger === 'action' && e.data.far && e.x === tx + DX[p.dir] && e.y === ty + DY[p.dir] && this.condOk(e)); if (a2) ev = a2; }
+    // towarzysz idący za graczem (np. Asher): wystarczy, że stoi obok albo na tym samym polu
+    if (!ev) ev = W.actors.find((e) => e !== p && e.trigger === 'action' && e.data.talkNear && Math.abs(e.x - p.x) + Math.abs(e.y - p.y) <= 1 && this.condOk(e));
     if (ev) { this.runEvent(ev); return true; }
     return false;
   }

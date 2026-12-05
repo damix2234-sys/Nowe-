@@ -149,7 +149,8 @@ async function streetScene(g) {
   g.world.camTarget = { rx: 12 * T, ry: 9 * T };
   g.label(rudy, 'Uhhh…', 1.6, '#ffffff');
   await g.wait(60);
-  rudy.pose = null; rudy.dir = DIR.down;
+  // wstaje bez kaszkietu (kaszkiet dalej leży obok)
+  rudy.sheet = A.sheet('rudy_nocap'); rudy.pose = null; rudy.dir = DIR.down;
   g.jump(rudy, 3, 10);
   await g.wait(20);
   await g.balloon(rudy, 'dots');
@@ -159,9 +160,12 @@ async function streetScene(g) {
   await g.say('Rudy', 'rudy_angry', 'BLAZER. Ten cep. Ten głupi, tłusty cep!');
   await g.say('Rudy', 'rudy_angry', 'Powalił mnie jak worek kartofli i zeżarł mi hot-doga. Z ręki! Czterdzieści minut w kolejce!');
   await g.move(rudy, 'r');
-  g.world.actors.splice(g.world.actors.indexOf(cap), 1);
-  g.sound.sfx('item');
+  // podnosi kaszkiet i zakłada go
   rudy.dir = DIR.down;
+  g.jump(cap, 6, 12); await g.wait(6);
+  g.world.actors.splice(g.world.actors.indexOf(cap), 1);
+  rudy.sheet = A.sheet('rudy');
+  g.sound.sfx('item');
   await g.say('Rudy', 'rudy_sad', 'Marynarka w musztardzie. Kaszkiet z kałuży. Zero szacunku dla tweedu. Cep, po prostu cep.');
   // Ryuki idzie do drzwi Blazera
   g.world.camTarget = r;
@@ -386,6 +390,7 @@ function makeAsher(g, x, y) {
   const a = new Actor({ id: 'asherF', x, y, dir: DIR.down, sheet: g.art.sheet('asher'), solid: false, through: true, trigger: 'action', run: talkAsher, update: followAI, speed: 5 });
   a.data.trail = [];
   a.data.turnToPlayer = true;
+  a.data.talkNear = true;
   return a;
 }
 export function followers(g) {
@@ -495,6 +500,12 @@ export async function shed(g) {
 }
 
 export async function parkBush(g, i) {
+  if (!g.flag('stash') && g.hasItem('dziennik') && !g.hasItem('spirytus')) {
+    // ktoś szuka w krzakach, zanim zapytał Ashera: Asher sam się przyznaje
+    await g.say('Asher', 'asher_sad', 'Mordo… skąd wiedziałeś? Tak. Tu gdzieś schowałem spirytus. Na czarną godzinę. W którymś krzaku.');
+    g.flag('stash', true);
+    g.objective('Znajdź spirytus Ashera w jednym z krzaków w parku (na zachód od ulicy).');
+  }
   if (!g.flag('stash')) {
     await g.note(['Krzak. Zwykły krzak.', 'Krzak. Coś w nim szeleści. Chyba jeż.', 'Krzak bzu. Pachnie wiosną. Pod spodem kapsel.'][i]);
     return;
@@ -598,6 +609,7 @@ async function startFight(g, first) {
   await g.transfer('dom_ruina', 6, 9, 'up', { sfx: first ? 'door' : null });
   g.tint = NIGHT_IN;
   const as = new Actor({ id: 'asherDoor', x: 6, y: 10, dir: DIR.up, sheet: g.art.sheet('asher'), solid: false, through: true, trigger: 'action', run: talkAsher });
+  as.data.talkNear = true;
   g.world.actors.push(as);
   g.hearts = { n: 3, max: 3 };
   const mon = g.actor('zbyszek');
