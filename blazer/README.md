@@ -49,7 +49,7 @@ Nowa grafika: Asher (postać i portret), Zbyszek-mutant (6 klatek), piwnica, dom
 
 ## Grafika HD (import gotowych obrazków)
 
-Postać może mieć grafikę z pliku PNG zamiast rysowanej w kodzie (na razie: Blazer). Źródła leżą w `assets_src/`,
+Postać może mieć grafikę z pliku PNG zamiast rysowanej w kodzie (na razie: Blazer i Rudy). Źródła leżą w `assets_src/`,
 a `tools/hd_import.py` wycina zielone tło, wyrównuje klatki do stóp i zapisuje do `www/img/`:
 
     python3 tools/hd_import.py sheet assets_src/blazer_sheet_src.png www/img/blazer_walk.png

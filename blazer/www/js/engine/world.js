@@ -240,7 +240,8 @@ export class World {
       const I = a.img;
       const fr = I.frames ? (Math.floor(this.time * (I.fps || 4)) % I.frames) : (a.imgFrame || 0);
       const x = Math.round(a.rx - cx + (I.ox || 0)), y = Math.round(a.ry - cy + (I.oy || 0) - a.jump);
-      g.drawImage(I.c, fr * I.w, 0, I.w, I.h, x, y, I.w, I.h);
+      if (I.k) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(I.c, fr * I.w, 0, I.w, I.h, x, y, I.w / I.k, I.h / I.k); g.imageSmoothingEnabled = false; }
+      else g.drawImage(I.c, fr * I.w, 0, I.w, I.h, x, y, I.w, I.h);
     }
     if (op < 1) g.globalAlpha = 1;
   }
