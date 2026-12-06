@@ -6,6 +6,7 @@ import { DIR, DX, DY } from '../engine/util.js';
 import { T, Actor } from '../engine/world.js';
 import { Painter } from '../art/paint2.js';
 import { firstStep } from '../engine/path.js';
+import { playRyukiDeath } from './film3.js';
 
 const player = (g) => g.world.player;
 const NIGHT = 'rgba(14,20,62,0.5)';
@@ -734,106 +735,15 @@ function focusOn(g, a) {
   g.camFocus = { x: Math.max(0, Math.min(1, (a.rx + 8 - cam.x) / g.viewW)), y: Math.max(0, Math.min(1, (a.ry - 6 - cam.y) / g.viewH)) };
 }
 async function ending(g) {
-  const p = player(g);
   const S = g.siege;
+  S.over = true;
   g.hudExtra = null; g.onAttack = null; g.hearts = null;
   g.flag('siege', false);
-  g.world.actors = g.world.actors.filter((a) => !a.data.zombie);
-  S.bits = []; 
-  const r = g.actor('ryuki'), ru = g.actor('rudy'), as = g.actor('asher');
-  for (const h of [r, ru, as]) { h.update = null; h.data.down = false; h.opacity = 1; h.pose = null; h.solid = true; h.route = null; }
   g.sound.music(null);
-  g.sound.amb('drone', 0.2);
-  await g.wait(40);
-  // zbiórka
-  ru.through = as.through = r.through = true;
-  ru.setPos(29, 21); as.setPos(31, 21); r.setPos(30, 20); p.setPos(30, 22);
-  ru.through = as.through = r.through = false;
-  ru.dir = DIR.right; as.dir = DIR.left; r.dir = DIR.down; p.dir = DIR.up;
-  g.world.camTarget = { rx: 30 * T, ry: 20 * T };
-  await g.say('Asher', 'asher_shock', 'Mordo… to już? To była dziesiąta?');
-  await g.say('Rudy', 'rudy_happy', 'Chyba… chyba przeżyliśmy.');
-  await g.say('Blazer', 'blazer_happy', 'PRZEŻYLIŚMY! Ryuki, twój płot to legenda!');
-  await g.say('Ryuki', 'ryuki_calm', 'Trzeba zabić furtkę deskami, zanim przyjdzie następna fala. Zostańcie tu.');
-  // Ryuki idzie do furtki
-  r.through = true; r.speed = 3;
-  g.world.camTarget = r;
-  await g.move(r, 'l l l l l l l u u u');
-  r.through = false; r.dir = DIR.up;
-  await g.wait(30);
-  // horda
-  g.sound.amb('drone', 1);
-  g.sound.sfx('groan');
-  g.cinebars = 0; g.tween(g, 'cinebars', 1, 40);
-  const horde = [];
-  const spots = [[23, 13], [22, 13], [24, 13], [21, 12], [25, 12], [23, 12], [22, 11], [24, 11], [20, 13], [26, 13]];
-  for (const [i, [x, y]] of spots.entries()) {
-    const z = new Actor({ x, y, dir: DIR.down, sheet: g.art.sheet(['zombie_a', 'zombie_b', 'zombie_c', 'zombie_d'][i % 4]), speed: 2.6 });
-    z.data.siege = true; z.opacity = 0;
-    horde.push(z); g.world.actors.push(z);
-    g.tween(z, 'opacity', 1, 30);
-  }
-  await g.wait(30);
-  await g.balloon(r, 'alert');
-  g.sound.sfx('roar');
-  await g.say('Ryuki', 'ryuki_scared', 'O nie. Nie, nie, nie. Jest ich za dużo…');
-  // pierwszy wpada przez furtkę: Ryuki odbija
-  const z0 = horde[0];
-  await g.move(z0, 'd');
-  r.pose = 'bat'; g.sound.sfx('whoosh'); r.data.swing = 0.22;
-  g.sound.sfx('bonk'); g.shake(4, 12); z0.hurt = 0.3;
-  z0.through = true; await g.move(z0, 'u'); z0.through = false;
-  await g.say('Ryuki', 'ryuki_furious', 'WYNOCHA Z MOJEGO TRAWNIKA!');
-  // zwolnione tempo: drugi łapie go od tyłu przez płot
-  g.timeScale = 0.35;
-  focusOn(g, r);
-  g.tween(g, 'camZoom', 2.2, 50);
-  g.sound.sfx('heart');
-  const z1 = horde[1], z2 = horde[2];
-  z1.through = z2.through = true;
-  g.move(z1, 'd r', { wait: false });
-  await g.move(z2, 'd l');
-  z1.through = z2.through = false;
-  r.pose = 'grab';
-  g.sound.sfx('bite'); g.sound.sfx('scream');
-  g.flash('rgba(200,0,10,0.75)', 16); g.shake(9, 30);
-  if (!S.bits) S.bits = [];
-  g.siege = S; S.over = true;
-  for (let i = 0; i < 3; i++) blood(g, r.rx + 8, r.ry - 8, 12);
-  await g.wait(30);
-  g.timeScale = 1;
-  await g.say('Ryuki', 'ryuki_scared', 'AAAAAAAA!!! UGRYZŁ MNIE! W KARK!');
-  // reszta hordy rzuca się na Ryukiego
-  const ring = [[22, 16], [24, 16], [23, 17], [22, 17], [24, 17]];
-  for (let i = 3; i < 8; i++) { const z = horde[i]; const [x, y] = ring[i - 3]; z.through = true; z.setPos(x, y - 3); g.tween(z, 'ry', y * T, 20).then(() => { z.setPos(x, y); }); }
-  await g.wait(24);
-  for (let i = 0; i < 6; i++) { g.sound.sfx(i % 2 ? 'chomp' : 'bite'); blood(g, r.rx + 8, r.ry - 6, 8); g.shake(4, 10); for (const z of horde.slice(1, 8)) g.jump(z, 3, 8); await g.wait(10); }
-  g.camZoom = 1.4; focusOn(g, r);
-  await g.say('Ryuki', 'ryuki_scared', 'UCIEKAJCIE! Przez dziurę we wschodnim płocie! JUŻ!');
-  g.world.camTarget = p;
-  g.camZoom = 1; g.camFocus = null;
-  p.dir = DIR.up;
-  await g.say('Blazer', 'blazer_shock', 'RYUKI!!! Trzymaj się, idę po ciebie!');
-  ru.through = true; await g.move(ru, 'd'); ru.through = false; ru.dir = DIR.left;
-  await g.say('Rudy', 'rudy_scared', 'Blazer, NIE! Już mu nie pomożesz! Jest ich za dużo!');
-  await g.say('Blazer', 'blazer_sad', 'Ale on… on mnie rozwiązał… puszczał mi kucyki… on był…');
-  focusOn(g, r); g.camZoom = 1.8;
-  await g.say('Ryuki', 'ryuki_scared', 'Blazer… podlewaj… moje pomidory… Rano i wieczorem… Nie… za dużo…');
-  await g.say('Ryuki', 'ryuki_calm', 'A końcówkę… zatrzymaj. Należy… do… ciebie.');
-  g.camZoom = 1; g.camFocus = null;
-  r.opacity = 0.4;
-  g.sound.sfx('roar');
-  await g.say('Asher', 'asher_shock', 'MORDO, BIEGIEM!');
-  // ucieczka przez dziurę we wschodnim płocie
-  g.sound.music('poscig');
-  for (const h of [p, ru, as]) { h.through = true; h.speed = 5.5; }
-  g.world.camTarget = p;
-  await Promise.all([
-    g.move(p, 'r r r r r r r r d r r r'),
-    g.move(ru, 'r r r r r r r r r r d d r r r r'),
-    g.move(as, 'r r r r r r r r d d r r r r'),
-  ]);
-  await g.fadeOut(60);
+  await g.wait(50);
+  await g.fadeOut(50);
+  // filmowa scenka: cisza po 10. fali, horda przy furtce, Ryuki ugryziony, ucieczka
+  await playRyukiDeath(g);
   g.sound.music(null); g.sound.amb(null);
   g.cinebars = 0; g.tint = null; g.siege = null; g.world.overlays = []; g.world.overlaysTop = [];
   g.flag('chapter3Done', true); g.flag('noSave', false);

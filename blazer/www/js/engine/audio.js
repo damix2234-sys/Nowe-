@@ -296,6 +296,7 @@ export class Sound {
       case 'chomp': noise(t, 0.07, 'bandpass', 1800, 0.35, 400); noise(t + 0.16, 0.07, 'bandpass', 1500, 0.3, 400); break;
       case 'bonk': noise(t, 0.05, 'highpass', 2500, 0.8); tone(900, 300, t, 0.08, 'sq25', 0.3); noise(t + 0.02, 0.4, 'lowpass', 400, 0.9); tone(120, 40, t + 0.02, 0.5, 'sine', 0.9); break;
       case 'rustle': noise(t, 0.35, 'highpass', 3000, 0.25); noise(t + 0.12, 0.25, 'highpass', 4000, 0.2); break;
+      case 'step': noise(t, 0.08, 'lowpass', 500, 0.35); tone(90, 60, t, 0.06, 'sine', 0.25); break;
       case 'thud': noise(t, 0.25, 'lowpass', 300, 0.9); tone(70, 35, t, 0.3, 'sine', 0.9); break;
       case 'whoosh': noise(t, 0.35, 'bandpass', 1200, 0.35, 2000); break;
       case 'snore': { const o = ctx.createOscillator(), gg = ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(90, t); o.frequency.linearRampToValueAtTime(70, t + 0.8); gg.gain.setValueAtTime(0, t); gg.gain.linearRampToValueAtTime(0.12, t + 0.3); gg.gain.linearRampToValueAtTime(0, t + 0.9); const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500; o.connect(f); f.connect(gg); gg.connect(out); o.start(t); o.stop(t + 0.95); break; }

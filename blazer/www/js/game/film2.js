@@ -61,6 +61,7 @@ function capsule(c, a, b, r1, r2, fill, ink = true) {
  */
 function person(c, P) {
   const s = P.s || 1, L = P.look || 1, st = P.st || MENEL, sil = st.sil;
+  const gw = st.girth || 1, lw = st.limbW || 1;
   const ink = !sil;
   const col = (k) => sil || st[k];
   const ta = (P.torso || 0) * D;
@@ -100,22 +101,23 @@ function person(c, P) {
   };
   const limbSet = (ar, isArm, dark) => {
     c.save(); if (dark && ink) c.filter = 'brightness(0.7)';
-    if (isArm) { capsule(c, ar[0], ar[1], 15 * s, 12 * s, col('coat'), ink); capsule(c, ar[1], ar[2], 12 * s, 10 * s, col('coat'), ink); hand(ar); }
-    else { capsule(c, ar[1], ar[2], 14 * s, 10 * s, col('pants'), ink); capsule(c, ar[0], ar[1], 19 * s, 14.5 * s, col('pants'), ink); boot(ar, col('boots')); }
+    if (isArm) { const sl = st.sleeve === 'short'; capsule(c, ar[1], ar[2], 12 * s * lw, 10 * s * lw, sl ? col('skin') : col('coat'), ink); capsule(c, ar[0], ar[1], 15 * s * lw, 12 * s * lw, col('coat'), ink); if (!sl) { ell(c, ar[1][0], ar[1][1], 9.5 * s * lw, 9.5 * s * lw); c.fillStyle = col('coat'); c.fill(); } if (sl && ink) { const m = [lerp(ar[0][0], ar[1][0], 0.62), lerp(ar[0][1], ar[1][1], 0.62)]; capsule(c, ar[0], m, 17 * s, 15 * s, st.coat, true); } else if (st.stripe && ink) { c.save(); c.beginPath(); c.moveTo(...ar[0]); c.lineTo(...ar[1]); c.lineTo(...ar[2]); stroke(c, 3 * s, st.stripe); c.restore(); } hand(ar); }
+    else { capsule(c, ar[1], ar[2], 14 * s * lw, 10 * s * lw, col('pants'), ink); capsule(c, ar[0], ar[1], 19 * s * lw, 14.5 * s * lw, col('pants'), ink); ell(c, ar[1][0], ar[1][1], 11.5 * s * lw, 11.5 * s * lw); c.fillStyle = col('pants'); c.fill(); boot(ar, col('boots')); }
     c.restore();
   };
   // tylne kończyny (w cieniu)
   limbSet(armB, true, true);
   limbSet(legB, false, true);
   // tułów: plecy proste, klatka, brzuch, biodra
-  const pt = (t0, f) => [lerp(H[0], sh[0], t0) + fn[0] * f * s, lerp(H[1], sh[1], t0) + fn[1] * f * s];
+  const pt = (t0, f) => [lerp(H[0], sh[0], t0) + fn[0] * f * s * gw, lerp(H[1], sh[1], t0) + fn[1] * f * s * gw];
   const belly = st.belly ?? 1;
   c.beginPath();
   const B0 = pt(-0.05, -26), B1 = pt(0.5, -27), B2 = pt(1.02, -20), T0 = pt(1.08, 4), F2 = pt(0.9, 26), F1 = pt(0.45, 30 + 10 * belly), F0 = pt(0.0, 26);
   c.moveTo(...B0); c.quadraticCurveTo(...B1, ...B2); c.quadraticCurveTo(...pt(1.12, -8), ...T0); c.quadraticCurveTo(...pt(1.06, 22), ...F2);
   c.quadraticCurveTo(...F1, ...F0); c.quadraticCurveTo(...pt(-0.12, 0), ...B0);
   if (ink) fillInk(c, st.coat, 5); else { c.fillStyle = sil; c.fill(); }
-  if (ink) {
+  if (ink && st.decor) st.decor(c, pt, s, u, fn);
+  if (ink && !st.plain) {
     // poły płaszcza (do połowy uda), klapy, guziki
     c.beginPath(); const h0 = pt(0.15, 28), h1 = pt(0.1, -28);
     c.moveTo(...h0); c.lineTo(h0[0] - u[0] * 52 * s + fn[0] * 6 * s, h0[1] - u[1] * 52 * s + fn[1] * 6 * s); c.lineTo(h1[0] - u[0] * 50 * s, h1[1] - u[1] * 50 * s); c.lineTo(...h1); c.closePath(); fillInk(c, st.coat2, 4);
@@ -127,9 +129,10 @@ function person(c, P) {
   // szyja
   capsule(c, sh, nk, 13 * s, 12 * s, sil || st.skin, ink);
   // szalik / kołnierz
-  if (ink) { ell(c, sh[0] + fn[0] * 2 * s, sh[1] + fn[1] * 2 * s, 22 * s, 13 * s, ta); fillInk(c, st.coat2, 4); }
+  if (ink && !st.plain) { ell(c, sh[0] + fn[0] * 2 * s, sh[1] + fn[1] * 2 * s, 22 * s, 13 * s, ta); fillInk(c, st.coat2, 4); }
+  else if (ink && st.collar) { ell(c, sh[0] + fn[0] * 4 * s, sh[1] + fn[1] * 4 * s, 18 * s, 9 * s, ta); fillInk(c, st.collar, 3.5); }
   if (sil) { ell(c, hd[0], hd[1], hr * 0.95, hr); c.fillStyle = sil; c.fill(); if (P.eyes) { const ex = hd[0] + Math.sin(ha + Math.PI / 2) * L * hr * 0.5, ey = hd[1] - Math.cos(ha + Math.PI / 2) * hr * 0.5 - hr * 0.15; ell(c, ex, ey, 4.5 * s, 3.5 * s); c.fillStyle = P.eyes; c.fill(); glow(c, ex, ey, 26 * s, P.eyes, 0.7); } }
-  else head(c, hd[0], hd[1], hr, ha, L, P, st);
+  else (st.headFn || head)(c, hd[0], hd[1], hr, ha, L, P, st);
   // przednia ręka
   if (P.hold) P.hold(c, armF[2][0], armF[2][1]);
   limbSet(armF, true, false);
@@ -1022,3 +1025,5 @@ export class Film {
 
 /** Odtwarza filmową scenkę końca rozdziału 2. */
 export function playOutbreak(g) { return g.playFilm(new Film(g)); }
+
+export { VW, VH, BAR, INK, TAU, D, clamp, lerp, ease, easeOut, easeIn, seg, rng, hash, stroke, fillInk, ell, limb, glow, capsule, person, gait, LIMB, cached, rain, grain, vignette, cam, caption, typed, mix, mixCol, fog };

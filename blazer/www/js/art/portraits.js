@@ -36,7 +36,9 @@ function ell(g, x, y, rx, ry, fill, line = OL, lw = 1, rot = 0) {
 function inside(g, pts, fn) { g.save(); curve(g, pts); g.clip(); fn(); g.restore(); }
 function rng(seed) { let s = seed; return () => ((s = (s * 16807) % 2147483647) / 2147483647); }
 
+let NOBG = false;
 function background(g, c1, c2, accent) {
+  if (NOBG) return;
   const gr = g.createLinearGradient(0, 0, 0, 100);
   gr.addColorStop(0, c1); gr.addColorStop(1, c2);
   g.fillStyle = gr; g.fillRect(0, 0, 100, 100);
@@ -560,3 +562,17 @@ export const PORTRAITS = [
   'asher', 'asher_happy', 'asher_shock', 'asher_sleep', 'asher_sad', 'asher_serious', 'asher_drunk',
   'zbyszek', 'zbyszek_roar', 'zbyszek_hurt',
 ];
+
+/** Portret w dowolnej rozdzielczości, bez tła i ramki (zbliżenia w filmowych scenkach). */
+export function renderPortrait(name, size = 1024) {
+  const [who, mood = 'normal'] = name.split('_');
+  const f = DRAW[who];
+  if (!f) return null;
+  const c = document.createElement('canvas');
+  c.width = size; c.height = size;
+  const g = c.getContext('2d');
+  g.scale(size / 100, size / 100);
+  NOBG = true;
+  try { f(g, mood); } finally { NOBG = false; }
+  return c;
+}
