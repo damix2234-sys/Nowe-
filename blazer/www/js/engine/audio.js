@@ -106,6 +106,15 @@ const TRACKS = {
     ],
   },
   // koniec rozdziału
+  // epidemia: wolny, ciężki puls w d-moll (filmowa scenka końca rozdziału 2)
+  zaraza: {
+    bpm: 66, swing: 0,
+    ch: [
+      { w: 'tri', v: 0.38, n: bars('D2 . . . . . . . D2 . . . . . . .', 'A#1 . . . . . . . A#1 . . . . . . .', 'G1 . . . . . . . G1 . . . . . . .', 'A1 . . . . . . . A1 . . . C#2 . . .') },
+      { w: 'sq12', v: 0.05, n: bars('A4 . . . - - - - G#4 . . . - - - -', 'F4 . . . - - - - E4 . . . - - - -', 'D4 . . . - - - - D#4 . . . - - - -', 'E4 . . . - - - - C#4 . . . - - - -') },
+      { w: 'drum', v: 0.3, n: bars('k - - - - - - - k - - k - - - -', 'k - - - - - - - k - - k - - - -', 'k - - - - - - - k - - k - - - -', 'k - - - - - - - k - k k - k k k') },
+    ],
+  },
   koniec: {
     bpm: 110, swing: 0.1,
     ch: [
@@ -300,7 +309,54 @@ export class Sound {
       case 'heart': tone(70, 50, t, 0.12, 'sine', 0.5); tone(70, 50, t + 0.18, 0.12, 'sine', 0.4); break;
       case 'save': [784, 988, 1175].forEach((f, i) => tone(f, f, t + i * 0.06, 0.1, 'sq25', 0.08)); break;
       case 'meow': { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(600, t); o.frequency.linearRampToValueAtTime(900, t + 0.12); o.frequency.linearRampToValueAtTime(500, t + 0.35); const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 3; g.gain.setValueAtTime(0.0, t); g.gain.linearRampToValueAtTime(0.18, t + 0.05); g.gain.linearRampToValueAtTime(0, t + 0.38); o.connect(f); f.connect(g); g.connect(out); o.start(t); o.stop(t + 0.4); break; }
+      // --- filmowa scenka
+      case 'thunder': noise(t, 2.6, 'lowpass', 900, 0.9, 80); tone(60, 30, t, 2.2, 'sine', 0.6); noise(t + 0.05, 0.3, 'highpass', 1500, 0.4); break;
+      case 'scream': {
+        for (const [f0, v] of [[620, 0.22], [930, 0.12], [1240, 0.07]]) {
+          const o = ctx.createOscillator(), gg = ctx.createGain(), f = ctx.createBiquadFilter();
+          o.type = 'sawtooth'; o.frequency.setValueAtTime(f0 * 0.7, t); o.frequency.linearRampToValueAtTime(f0, t + 0.15);
+          for (let i = 1; i < 20; i++) o.frequency.linearRampToValueAtTime(f0 * (1 + Math.sin(i * 1.7) * 0.04) * (1 - i * 0.012), t + 0.15 + i * 0.08);
+          f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 1.2;
+          gg.gain.setValueAtTime(0, t); gg.gain.linearRampToValueAtTime(v, t + 0.08); gg.gain.setValueAtTime(v, t + 1.4); gg.gain.linearRampToValueAtTime(0, t + 1.9);
+          o.connect(f); f.connect(gg); gg.connect(out); o.start(t); o.stop(t + 2);
+        }
+        noise(t, 1.8, 'bandpass', 2600, 0.12, 1800); break;
+      }
+      case 'splat': noise(t, 0.35, 'lowpass', 1400, 0.9, 150); tone(160, 50, t, 0.25, 'sine', 0.7); noise(t + 0.05, 0.6, 'bandpass', 3000, 0.25, 800); break;
+      case 'bite': noise(t, 0.06, 'highpass', 2000, 0.9); noise(t + 0.03, 0.25, 'bandpass', 900, 0.8, 300); tone(200, 60, t, 0.2, 'sine', 0.6); break;
+      case 'siren': { const o = ctx.createOscillator(), gg = ctx.createGain(); o.type = 'triangle'; for (let i = 0; i < 8; i++) { o.frequency.setValueAtTime(i % 2 ? 960 : 700, t + i * 0.45); } gg.gain.setValueAtTime(0, t); gg.gain.linearRampToValueAtTime(0.09, t + 0.3); gg.gain.setValueAtTime(0.09, t + 3.2); gg.gain.linearRampToValueAtTime(0, t + 3.6); o.connect(gg); gg.connect(out); o.start(t); o.stop(t + 3.7); break; }
+      case 'flatline': tone(988, 988, t, 2.4, 'sine', 0.12); break;
+      case 'beep': tone(988, 988, t, 0.12, 'sine', 0.12); break;
+      case 'sting': noise(t, 1.2, 'highpass', 4000, 0.3, 9000); [0, 1, 2].forEach((i) => tone(110 * (i + 1) * 1.06, 55 * (i + 1), t, 1.4, 'sawtooth', 0.12)); break;
+      case 'groan': { const o = ctx.createOscillator(), gg = ctx.createGain(), f = ctx.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(95, t); for (let i = 1; i < 14; i++) o.frequency.linearRampToValueAtTime(80 + Math.sin(i * 2.1) * 20, t + i * 0.1); f.type = 'bandpass'; f.frequency.value = 600; f.Q.value = 2; gg.gain.setValueAtTime(0, t); gg.gain.linearRampToValueAtTime(0.5, t + 0.2); gg.gain.linearRampToValueAtTime(0, t + 1.5); o.connect(f); f.connect(gg); gg.connect(out); o.start(t); o.stop(t + 1.55); break; }
+      case 'screams': for (let i = 0; i < 6; i++) { const t0 = t + i * 0.35 + Math.random() * 0.2, f0 = 700 + Math.random() * 600; tone(f0, f0 * 0.8, t0, 0.6, 'sawtooth', 0.04); } noise(t, 2.5, 'bandpass', 1800, 0.08, 1200); break;
+      case 'tick': noise(t, 0.03, 'highpass', 4000, 0.4); break;
+      case 'hehe': [0, 0.14, 0.28].forEach((d) => { noise(t + d, 0.09, 'bandpass', 3200, 0.25, 2600); tone(520 - d * 300, 380, t + d, 0.08, 'sq25', 0.05); }); break;
+      case 'gulp': [0, 0.35].forEach((d) => { tone(180, 90, t + d, 0.15, 'sine', 0.4); noise(t + d, 0.12, 'lowpass', 700, 0.3); }); break;
+      case 'crash': noise(t, 1.0, 'highpass', 2500, 0.6, 6000); noise(t, 0.5, 'lowpass', 400, 0.8); break;
       default: break;
     }
+  }
+
+  // ---------------------------------------------------------------------------- tła (pętle)
+  /** Ciągły dźwięk tła: 'rain', 'drone', 'fire', 'wind'; null wyłącza wszystkie. */
+  amb(name, v = 1) {
+    const ctx = this.ctx;
+    this.ambs = this.ambs || {};
+    if (!name) { for (const k of Object.keys(this.ambs)) this.amb(k, 0); return; }
+    const cur = this.ambs[name];
+    if (!ctx) return;
+    if (v <= 0) { if (cur) { cur.g.gain.setTargetAtTime(0, ctx.currentTime, 0.3); const c = cur; setTimeout(() => { try { c.src.stop(); } catch (e) { /* już zatrzymane */ } }, 2000); delete this.ambs[name]; } return; }
+    if (cur) { cur.g.gain.setTargetAtTime(cur.base * v, ctx.currentTime, 0.3); return; }
+    const src = ctx.createBufferSource(); src.buffer = this.noise; src.loop = true;
+    const f = ctx.createBiquadFilter(), g = ctx.createGain();
+    let base = 0.2;
+    if (name === 'rain') { f.type = 'highpass'; f.frequency.value = 1800; base = 0.16; }
+    else if (name === 'drone') { f.type = 'lowpass'; f.frequency.value = 120; base = 0.9; }
+    else if (name === 'fire') { f.type = 'bandpass'; f.frequency.value = 500; f.Q.value = 0.6; base = 0.3; }
+    else { f.type = 'lowpass'; f.frequency.value = 500; base = 0.25; }
+    g.gain.value = 0; g.gain.setTargetAtTime(base * v, ctx.currentTime, 0.4);
+    src.connect(f); f.connect(g); g.connect(this.fx); src.start();
+    this.ambs[name] = { src, g, base };
   }
 }

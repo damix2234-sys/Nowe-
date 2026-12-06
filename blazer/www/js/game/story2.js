@@ -2,6 +2,7 @@
 // z chodnika, Ryuki z Rudym wyważają drzwi Blazera, zmutowany Zbyszek pożera Ryukiego, Rudy budzi
 // Ashera i razem szukają sposobu na roślinę: klucze, dziennik ogrodnika, składniki mikstury
 // ANTY-WZROST, walka w zdewastowanym domu (pnącza, węzły korzeni), finał i napisy.
+import { playOutbreak } from './film2.js';
 import { DIR, DX, DY } from '../engine/util.js';
 import { T, Actor } from '../engine/world.js';
 import { drawVine } from '../art/monster.js';
@@ -826,6 +827,9 @@ async function finale(g) {
   await g.say('Rudy', 'rudy_serious', 'Asher. Widziałeś to?');
   await g.say('Asher', 'asher', 'Mordo, ja dziś widziałem wszystko. Idziemy na piwo.');
   await g.fadeOut(80);
+  g.sound.music(null);
+  // filmowa scenka: pomidorek w zaułku, menel, przemiana i epidemia (wstęp do rozdziału 3)
+  await playOutbreak(g);
   g.tint = null; g.fightState = null;
   g.flag('fight', false); g.flag('noSave', false); g.flag('chapter2Done', true);
   g.saveGame(true);
@@ -834,7 +838,7 @@ async function finale(g) {
     { text: 'Zbyszek urósł', size: 1, col: '#c9d3f2', gap: 3 },
     { logo: true, size: 1.3 },
     { text: 'Blazer wciąż siedzi w piwnicy…', size: 1.1 },
-    { text: '…a jeden mały pomidorek wciąż jest na wolności.', size: 0.9, bold: false, gap: 3 },
+    { text: '…a miasto należy już do umarłych.', size: 0.9, bold: false, gap: 3 },
     { text: 'Postacie', size: 0.8, col: '#9fb0dd' },
     { text: 'Rudy – elegancki, choć w musztardzie', size: 0.9, bold: false },
     { text: 'Asher – wiecznie wstawiony przyjaciel z ławki', size: 0.9, bold: false },

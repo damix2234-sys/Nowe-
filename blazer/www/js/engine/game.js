@@ -89,6 +89,7 @@ export class Game {
     else if (this.scene === 'map') this.mapUpdate(dt, inp, top);
     else if (this.scene === 'gameover') this.overUpdate(inp, top);
     else if (this.scene === 'credits') this.creditsUpdate(dt, inp);
+    else if (this.scene === 'cinema' && this.film) this.film.update(dt, inp);
     // oczekujące scenki
     for (let i = this.waiters.length - 1; i >= 0; i--) {
       const w = this.waiters[i];
@@ -446,6 +447,17 @@ export class Game {
     else this.fadeOut(20).then(() => this.toTitle());
   }
 
+  /** Filmowa scenka na cały ekran (obiekt z update/draw); kończy się obietnicą. */
+  playFilm(film) {
+    return new Promise((res) => {
+      const prev = this.scene;
+      this.windows = [];
+      this.film = film; this.scene = 'cinema';
+      this.fade.a = 0; this.fade.target = 0;
+      film.onEnd = () => { this.film = null; if (this.scene === 'cinema') this.scene = prev; this.fade.a = 1; this.fade.target = 1; res(); };
+    });
+  }
+
   credits(lines, after = null) {
     this.scene = 'credits';
     this.cred = { lines, y: 0, t: 0, after };
@@ -467,6 +479,7 @@ export class Game {
     const G = this.G, W = this.W, H = this.H, u = this.u;
     G.imageSmoothingEnabled = false;
     if (this.scene === 'credits') { this.drawCredits(G, W, H, u); this.drawFade(G, W, H); return; }
+    if (this.scene === 'cinema' && this.film) { this.film.draw(G, W, H); return; }
     const sh = this.shakeFx ? { x: (Math.random() - 0.5) * 2 * this.shakeFx.power * (this.shakeFx.t / this.shakeFx.max), y: (Math.random() - 0.5) * 2 * this.shakeFx.power * (this.shakeFx.t / this.shakeFx.max) } : { x: 0, y: 0 };
     if (this.world.map) {
       this.world.render(this.wg, this.viewW, this.viewH, sh);
