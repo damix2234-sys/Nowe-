@@ -129,6 +129,7 @@ export class World {
     this.frame = 0;
     this.time = 0;
     this.overlays = []; // dodatkowe rysowanie na podłożu (np. pole widzenia)
+    this.overlaysTop = []; // rysowanie nad postaciami (kije w zamachu, paski zdrowia)
   }
 
   setMap(map, actors) {
@@ -211,6 +212,7 @@ export class World {
     }
     for (const a of same) this.drawActor(g, a, cx, cy);
     if (sw > 0 && sh > 0) g.drawImage(m.upper.c, sx, sy, sw, sh, sx - cx, sy - cy, sw, sh);
+    for (const o of this.overlaysTop || []) o(g, cx, cy, viewW, viewH);
     // dymki i napisy nad postaciami
     for (const a of list) {
       if (a.balloon) this.game.art.drawBalloon(g, a.balloon, Math.round(a.rx - cx + T / 2), Math.round(a.ry - cy - (a.sheet ? (a.sheet.dh || 32) - 14 : 4) - a.jump));
@@ -222,6 +224,8 @@ export class World {
     const op = a.opacity;
     if (op <= 0) return;
     if (op < 1) g.globalAlpha = op;
+    // trafienie: krótki czerwony błysk postaci
+    if (a.hurt > 0) g.filter = 'brightness(1.6) sepia(1) saturate(6) hue-rotate(-40deg)';
     if (a.sheet && a.pose && a.sheet.poses && a.sheet.poses[a.pose]) {
       const P = a.sheet.poses[a.pose];
       if (P.k) {
@@ -243,6 +247,7 @@ export class World {
       if (I.k) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(I.c, fr * I.w, 0, I.w, I.h, x, y, I.w / I.k, I.h / I.k); g.imageSmoothingEnabled = false; }
       else g.drawImage(I.c, fr * I.w, 0, I.w, I.h, x, y, I.w, I.h);
     }
+    if (a.hurt > 0) g.filter = 'none';
     if (op < 1) g.globalAlpha = 1;
   }
 }

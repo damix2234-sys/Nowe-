@@ -5,6 +5,7 @@ import { Actor } from '../engine/world.js';
 import { DIR } from '../engine/util.js';
 import * as S from './story.js';
 import { MAPS2, ulicaCh2 } from './maps2.js';
+import { MAPS3, ulicaCh3 } from './story3.js';
 
 // ---------------------------------------------------------------------------------------------
 // pomocnicze: zdarzenie „obejrzyj” z tekstem
@@ -157,6 +158,7 @@ export const MAPS = {
       return m;
     },
     events(g, map) {
+      if (g.flag('ch3')) return ulicaCh3(g, map);
       if (g.flag('ch2')) return ulicaCh2(g, map);
       const A = g.art;
       // obluzowana deska: przejście tylko dla Blazera (gdy już ją znalazł)
@@ -215,4 +217,4 @@ export const MAPS = {
     },
   },
 };
-Object.assign(MAPS, MAPS2);
+Object.assign(MAPS, MAPS2, MAPS3);

@@ -516,7 +516,33 @@ const CAT = {
   legs: null,
 };
 
-export const CHARS = { blazer: BLAZER, ryuki: RYUKI, rudy: RUDY, rudy_hd: { ...RUDY, hold: true }, asher: ASHER, asher_nb: { ...ASHER, hold: null }, cat: CAT };
+// =============================================================================================
+// ZOMBIE: mieszkańcy osiedla po przemianie (te same proporcje co bohaterowie): szarozielona skóra,
+// świecące żółte oczy, zakrwawione, wyblakłe ubrania. Każdy typ na innej sylwetce.
+// =============================================================================================
+const ZSKIN = { s: '#97ac8a', S: '#748c68', a: '#97ac8a', A: '#748c68', d: '#97ac8a', p: '#8a9a7a', t: '#7f9470', e: '#e8ff60', W: '#d8e070', r: '#5a0a10', R: '#7a9a6a', Z: '#7a0a10', Q: '#4a060a' };
+function zombify(def, pal, blood) {
+  return { ...def, fat: def === BLAZER, pal: { ...def.pal, ...ZSKIN, ...pal }, hold: null, frontPatch: [...(def.frontPatch || []).filter(([, , k]) => k !== 'w'), ...blood], out: '#141a12' };
+}
+const ZOMBIES = {
+  // w koszulce polo i spodniach od garnituru (sylwetka jak Ryuki)
+  zombie_a: zombify(RYUKI, { h: '#5a5a50', H: '#3a3a34', j: '#6a6a60', p: '#3e5a8a', P: '#2c4066', q: '#5a76a8', c: '#33507a', m: '#3e5a8a', M: '#2c4066', n: '#4a4a44', N: '#34342e', f: '#2a2420', F: '#1a1410', G: '#2a2a2a', L: '#9aa8a0' },
+    [[9, 18, 'Z'], [10, 18, 'Z'], [10, 19, 'Q'], [14, 21, 'Z'], [15, 22, 'Z'], [11, 14, 'Z']]),
+  // w czapce i kurtce dresowej (sylwetka jak Asher)
+  zombie_b: zombify(ASHER, { k: '#7a2a2a', K: '#5a1a1a', j: '#9a3a3a', y: '#d0c0a0', o: '#e0d0b0', h: '#3a2a1a', H: '#2a1a10', t: '#5a5a2a', T: '#40401e', m: '#5a5a2a', M: '#40401e', w: '#b0a890', c: '#6a2a1a', C: '#4a1a10', n: '#2a2a3a', N: '#1c1c28', f: '#6a6a60', F: '#4a4a40' },
+    [[8, 19, 'Z'], [9, 20, 'Z'], [9, 21, 'Q'], [14, 18, 'Z'], [12, 14, 'Z']]),
+  // w kaszkiecie i marynarce (sylwetka jak Rudy)
+  zombie_c: zombify(RUDY, { k: '#4a4a4a', K: '#343434', j: '#5e5e5e', h: '#2a2a2a', H: '#1a1a1a', m: '#6a3a5a', M: '#4a2a40', l: '#8a5a7a', w: '#b0a890', t: '#3a5a3a', T: '#2a402a', n: '#3a3a30', N: '#2a2a22', f: '#1a1410', F: '#100a08' },
+    [[10, 17, 'Z'], [11, 17, 'Z'], [11, 18, 'Q'], [13, 22, 'Z'], [14, 23, 'Z']]),
+  // obdartus w podkoszulku (sylwetka jak Blazer)
+  zombie_d: zombify(BLAZER, { y: '#9a948c', Y: '#706a64', w: '#c0bab0', v: '#5a544e', B: '#6a7a5a', c: '#8a7a5a', C: '#6a5a40', k: '#7a0a10', K: '#4a060a', n: '#4a4438', N: '#34302a', f: '#3a3a3a', F: '#2a2a2a', o: '#141a12' },
+    [[13, 20, 'Z'], [14, 20, 'Z'], [14, 21, 'Q'], [8, 23, 'Z'], [9, 24, 'Z'], [10, 17, 'Z']]),
+  // pacjent zero: menel z zaułka w czerwonej czapce (sylwetka jak Asher, płaszcz)
+  zombie_menel: zombify(ASHER, { k: '#7a2630', K: '#5c1a22', j: '#9a3a44', y: '#7a2630', o: '#9a3a44', h: '#9b948c', H: '#706a64', b: '#9b948c', B: '#706a64', t: '#5a4632', T: '#43341f', m: '#5a4632', M: '#43341f', w: '#8a8070', c: '#7a0a10', C: '#4a060a', n: '#3e3a44', N: '#2a2830', f: '#2a2220', F: '#1a1210' },
+    [[7, 12, 'Z'], [8, 13, 'Z'], [8, 14, 'Q'], [15, 19, 'Z'], [16, 20, 'Z']]),
+};
+
+export const CHARS = { blazer: BLAZER, ryuki: RYUKI, rudy: RUDY, rudy_hd: { ...RUDY, hold: true }, asher: ASHER, asher_nb: { ...ASHER, hold: null }, cat: CAT, ...ZOMBIES };
 
 // =============================================================================================
 // rysowanie
@@ -552,7 +578,7 @@ function drawRows(g, x0, y0, rows, pal, { arm = 0, side = false, bob = 0, maxRow
 function drawLegs(g, x0, y0, def, dir, fr) {
   const L = def.legs; if (!L) return;
   const P = def.pal, [c, cd] = L.col.map((k) => P[k]), [f, fd] = L.foot.map((k) => P[k]);
-  const top = def === BLAZER ? 29 : 28;
+  const top = def === BLAZER || def.fat ? 29 : 28;
   if (dir === 0 || dir === 3) {
     const st = fr === 0 ? 1 : fr === 2 ? -1 : 0;
     L.x.forEach((lx, i) => {
@@ -565,7 +591,7 @@ function drawLegs(g, x0, y0, def, dir, fr) {
     });
   } else {
     const s = fr === 1 ? 0 : fr === 0 ? 1 : -1;
-    const cx = def === BLAZER ? 8 : 9;
+    const cx = def === BLAZER || def.fat ? 8 : 9;
     const pos = [[cx + 3 * s, cd, fd], [cx - 3 * s, c, f]]; // [tylna, przednia]
     for (const [lx, col, fc] of pos) {
       for (let y = top; y < 31; y++) for (let x = 0; x < 3; x++) put(g, x0 + lx + x, y0 + y, col);

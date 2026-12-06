@@ -13,6 +13,7 @@ export const DATA = {
     chwastobojca: { name: 'Chwastobójca „Herbicyd 3000”', desc: 'Butelka z trupią czaszką. „Nie stosować w pobliżu roślin, które chcesz zachować.”' },
     sol: { name: 'Sól kamienna', desc: 'Worek soli drogowej z szafki Ryukiego. Ryuki solił nią podjazd, żeby nikt się nie poślizgnął. Oprócz listonosza.' },
     spirytus: { name: 'Spirytus Ashera', desc: 'Ostatnia butelka z zapasu Ashera. 95%. Asher pożegnał się z nią ze łzami w oczach.' },
+    kije: { name: 'Kije z szopy', desc: 'Bejsbolowy, hokejowy, trzonek od grabi i kij od szczotki. Każdy z obrysem na ścianie szopy Ryukiego.' },
     mikstura: { name: 'Mikstura ANTY-WZROST', desc: 'Opryskiwacz pełen mieszanki: chwastobójca, sól i spirytus. Śmierdzi jak piekło. Wlać prosto w korzenie.' },
     ulotka: { name: 'Ulotka pizzerii', desc: 'Pizzeria „U Grubego Tony’ego”. Druga pizza gratis we wtorki.' },
   },

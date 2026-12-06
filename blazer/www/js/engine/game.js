@@ -86,7 +86,7 @@ export class Game {
     const top = this.windows[this.windows.length - 1];
     if (top) { top.update(inp); if (top.done) this.windows.pop(); }
     if (this.scene === 'title') this.titleUpdate(inp, top);
-    else if (this.scene === 'map') this.mapUpdate(dt, inp, top);
+    else if (this.scene === 'map') this.mapUpdate(dt * (this.timeScale ?? 1), inp, top);
     else if (this.scene === 'gameover') this.overUpdate(inp, top);
     else if (this.scene === 'credits') this.creditsUpdate(dt, inp);
     else if (this.scene === 'cinema' && this.film) this.film.update(dt, inp);
@@ -134,9 +134,11 @@ export class Game {
         else {
           const d = inp.dir;
           if (d) this.playerStep(DIR[d]);
-          else if (inp.hit('ok')) this.checkAction();
+          else if (inp.hit('ok') && !this.checkAction() && this.onAttack) this.onAttack();
         }
       }
+      // atak w biegu (bez zatrzymywania się)
+      if (free && p.moving && this.onAttack && inp.hit('ok')) this.onAttack();
       if (p.route) this.runRoute(p, dt);
       const was = p.moving;
       p.step(dt);
@@ -296,7 +298,7 @@ export class Game {
     map.name = def.name;
     const actors = def.events ? def.events(this, map) : [];
     this.world.setMap(map, actors);
-    this.world.overlays = [];
+    this.world.overlays = []; this.world.overlaysTop = [];
     this.world.time = 0;
     this.state.map = id;
     if (def.music !== undefined) this.sound.music(typeof def.music === 'function' ? def.music(this) : def.music);
@@ -365,7 +367,9 @@ export class Game {
     this.mapCache = {}; this.windows = []; this.busy = 0;
     this.scene = 'map';
     this.fade.a = 1; this.fade.target = 1;
+    this.timeScale = 1; this.camZoom = 1; this.camFocus = null; this.cinebars = 0; this.hudExtra = null; this.onAttack = null; this.siege = null;
     if (n === 1) { this.makePlayer(); await this.cutscene(() => this.story.start(this)); return; }
+    if (n === 3) { await this.cutscene(() => this.story.chapter3(this)); return; }
     await this.cutscene(() => this.story.chapter2(this));
   }
   unlock(n) { try { const u = JSON.parse(localStorage.getItem(UNLOCK_KEY) || '{}'); u['ch' + n] = true; localStorage.setItem(UNLOCK_KEY, JSON.stringify(u)); } catch (e) { /* brak miejsca */ } }
@@ -378,6 +382,7 @@ export class Game {
   toTitle(first = false) {
     this.scene = 'title';
     this.tint = null; this.fog = null; this.windowView = false; this.vignette = null; this.light = null; this.hearts = null; this.card = null; this.fightState = null;
+    this.timeScale = 1; this.camZoom = 1; this.camFocus = null; this.cinebars = 0; this.hudExtra = null; this.onAttack = null; this.siege = null;
     this.world.camTarget = null;
     this.windows = []; this.waiters = []; this.busy = 0;
     this.state = this.newState();
@@ -388,6 +393,7 @@ export class Game {
     this.titleCam = { x: 0, t: 0 };
     const items = this.hasSave() ? ['Kontynuuj', 'Nowa gra'] : ['Nowa gra'];
     if (this.unlocked(2)) items.push('Rozdział 2');
+    if (this.unlocked(3)) items.push('Rozdział 3');
     items.push('Opcje');
     this.title = { sel: 0, t: 0, items };
     this.sound.music('dom');
@@ -418,7 +424,7 @@ export class Game {
     this.sound.sfx('ok');
     if (it === 'Opcje') { const m2 = new PauseMenu(this); m2.page = 'opts'; m2.back = function back() { this.game.sound.sfx('cancel'); this.done = true; }; this.windows.push(m2); return; }
     T0.busy = true;
-    this.fadeOut(30).then(() => (it === 'Kontynuuj' ? this.loadGame() : it === 'Rozdział 2' ? this.startChapter(2) : this.newGame()));
+    this.fadeOut(30).then(() => (it === 'Kontynuuj' ? this.loadGame() : it === 'Rozdział 2' ? this.startChapter(2) : it === 'Rozdział 3' ? this.startChapter(3) : this.newGame()));
   }
 
   async gameOver(reason, title = 'ZŁAPANY!') {
@@ -485,7 +491,16 @@ export class Game {
       this.world.render(this.wg, this.viewW, this.viewH, sh);
       const f = this.fog;
       if (f && f.blur > 0.05) G.filter = `blur(${(f.blur * this.S).toFixed(1)}px)`;
-      G.drawImage(this.wc, 0, 0, this.viewW * this.S, this.viewH * this.S);
+      const z = this.camZoom || 1;
+      if (z !== 1) {
+        // zbliżenie kamery: wycinek płótna świata wokół punktu ostrości (domyślnie środek)
+        const fx = this.camFocus ? this.camFocus.x : 0.5, fy = this.camFocus ? this.camFocus.y : 0.5;
+        const sw = this.wc.width / z, sh2 = this.wc.height / z;
+        const sx = Math.max(0, Math.min(this.wc.width - sw, this.wc.width * fx - sw / 2)), sy = Math.max(0, Math.min(this.wc.height - sh2, this.wc.height * fy - sh2 / 2));
+        G.imageSmoothingEnabled = true;
+        G.drawImage(this.wc, sx, sy, sw, sh2, 0, 0, this.viewW * this.S, this.viewH * this.S);
+        G.imageSmoothingEnabled = false;
+      } else G.drawImage(this.wc, 0, 0, this.viewW * this.S, this.viewH * this.S);
       if (f && f.ghost > 0) { G.globalAlpha = f.ghost; G.drawImage(this.wc, Math.sin(this.frame / 14) * 5 * this.S, Math.cos(this.frame / 19) * 2 * this.S, this.viewW * this.S, this.viewH * this.S); G.globalAlpha = 1; }
       G.filter = 'none';
     } else { G.fillStyle = '#000'; G.fillRect(0, 0, W, H); }
@@ -494,6 +509,7 @@ export class Game {
     if (this.vignette) this.drawVignette(G, W, H, this.vignette);
     if (this.fog) this.drawFog(G, W, H, this.fog);
     if (this.windowView) this.drawWindowView(G, W, H);
+    if (this.cinebars) { const b = H * 0.12 * this.cinebars; G.fillStyle = '#000'; G.fillRect(0, 0, W, b); G.fillRect(0, H - b, W, b); }
     if (this.scene === 'title') this.drawTitle(G, W, H, u);
     if (this.scene === 'map') this.drawHud(G, W, H, u);
     if (this.flashFx) { G.globalAlpha = this.flashFx.t / this.flashFx.max; G.fillStyle = this.flashFx.color; G.fillRect(0, 0, W, H); G.globalAlpha = 1; }
@@ -598,6 +614,7 @@ export class Game {
         if (full) { G.fillStyle = '#ffb0b8'; G.fillRect(x - r * 0.7, y - r * 0.5, r * 0.3, r * 0.3); }
       }
     }
+    if (this.hudExtra) this.hudExtra(G, W, H, u);
     if (this.hudText) {
       const size = Math.round(Math.min(H * 0.05, 21 * u));
       textOut(G, this.hudText, W / 2, 34 * u, size, this.hudColor || '#ff6b6b', 'center');
@@ -636,7 +653,7 @@ export class Game {
       if (i === T0.sel) { G.fillStyle = 'rgba(255,255,255,0.16)'; roundRect(G, x + 10 * u, y + 2 * u, w - 20 * u, ih - 4 * u, 4 * u); G.fill(); }
       textOut(G, it, W / 2, y + ih * 0.66, size, i === T0.sel ? '#ffffff' : '#c9d3f2', 'center');
     });
-    textOut(G, this.unlocked(2) ? 'Rozdziały 1–2' : 'Rozdział 1', W - 16 * u, H - 14 * u, Math.round(size * 0.7), '#9fb0dd', 'right', 'normal');
+    textOut(G, this.unlocked(3) ? 'Rozdziały 1–3' : this.unlocked(2) ? 'Rozdziały 1–2' : 'Rozdział 1', W - 16 * u, H - 14 * u, Math.round(size * 0.7), '#9fb0dd', 'right', 'normal');
   }
 
   drawOver(G, W, H, u) {

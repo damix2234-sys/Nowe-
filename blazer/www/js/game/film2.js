@@ -39,57 +39,100 @@ function glow(c, x, y, r, col, a = 1) {
 // ---------------------------------------------------------------------------------------------
 const MENEL = { coat: '#5a4632', coat2: '#43341f', pants: '#3e3a44', skin: '#e2a888', beard: '#9b948c', hat: '#7a2630', boots: '#2a2220', nose: '#c95a50' };
 const ZOMBIE = { ...MENEL, skin: '#8fa486', nose: '#7d6a62', zombie: true };
-const LIMB = { torso: 112, neck: 44, ua: 60, fa: 58, th: 72, sh: 68 };
+const LIMB = { torso: 118, neck: 26, ua: 64, fa: 58, th: 80, sh: 76 };
+
+/** Kończyna stożkowa: dwa okręgi (staw) połączone stycznymi, z obrysem. */
+function capsule(c, a, b, r1, r2, fill, ink = true) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1;
+  const ang = Math.atan2(dy, dx), k = Math.asin(clamp((r1 - r2) / d, -1, 1));
+  c.beginPath();
+  c.arc(a[0], a[1], r1, ang + Math.PI / 2 + k, ang + Math.PI * 1.5 - k);
+  c.arc(b[0], b[1], r2, ang - Math.PI / 2 - k, ang + Math.PI / 2 + k);
+  c.closePath();
+  if (ink) fillInk(c, fill, 5); else { c.fillStyle = fill; c.fill(); }
+}
 
 /**
- * P: { x, y (biodro), s (skala), look (1 w prawo / -1 w lewo), torso (kąt w stopniach: 0 pion, + pochylony do przodu),
- *      head (kąt głowy względem tułowia), armF/armB/legF/legB: [kąt1, kąt2] w stopniach od pionu w dół (+ do przodu),
- *      eye: 'closed'|'open'|'wide'|'zombie', mouth: 'closed'|'scream'|'snarl'|'mumble', st: kolory, hold: fn(c, x, y) w dłoni }
+ * Postać ze szkieletem (widok z boku). Kąty w stopniach, 0 = pionowo w dół, + = do przodu (w stronę look).
+ * P: { x, y (biodro), s (skala), look (1 w prawo / -1 w lewo), torso (0 pion, + pochylony do przodu, -90 leży na plecach),
+ *      head (kąt głowy względem tułowia), armF/armB: [ramię, zgięcie łokcia 0..150], legF/legB: [udo, zgięcie kolana 0..150],
+ *      eye, mouth, st (kolory; st.sil = jednolita sylwetka), hold(c, x, y) – przedmiot w przedniej dłoni }
+ * Łokieć zgina się tylko do przodu, kolano tylko do tyłu – jak u człowieka.
  */
 function person(c, P) {
-  const s = P.s || 1, L = P.look || 1, st = P.st || MENEL;
+  const s = P.s || 1, L = P.look || 1, st = P.st || MENEL, sil = st.sil;
+  const ink = !sil;
+  const col = (k) => sil || st[k];
   const ta = (P.torso || 0) * D;
+  const u = [Math.sin(ta) * L, -Math.cos(ta)]; // od bioder do barków
+  const fn = [-u[1] * L, u[0] * L]; // przód tułowia
   const H = [P.x, P.y];
-  const sh = [H[0] + Math.sin(ta) * L * LIMB.torso * s, H[1] - Math.cos(ta) * LIMB.torso * s];
+  const sh = [H[0] + u[0] * LIMB.torso * s, H[1] + u[1] * LIMB.torso * s];
   const ha = ta + (P.head || 0) * D;
-  const hd = [sh[0] + Math.sin(ha) * L * LIMB.neck * s, sh[1] - Math.cos(ha) * LIMB.neck * s];
-  const chain = (o, a, l1, l2) => {
-    const a1 = a[0] * D, a2 = a[1] * D;
-    const p1 = [o[0] + Math.sin(a1) * L * l1 * s, o[1] + Math.cos(a1) * l1 * s];
-    const p2 = [p1[0] + Math.sin(a2) * L * l2 * s, p1[1] + Math.cos(a2) * l2 * s];
-    return [o, p1, p2];
-  };
-  const legB = chain(H, P.legB || [0, 0], LIMB.th, LIMB.sh), legF = chain(H, P.legF || [0, 0], LIMB.th, LIMB.sh);
-  const armB = chain(sh, P.armB || [8, 20], LIMB.ua, LIMB.fa), armF = chain(sh, P.armF || [-8, 10], LIMB.ua, LIMB.fa);
-  const boot = (p, k) => { const a = Math.atan2(p[2][1] - p[1][1], p[2][0] - p[1][0]); ell(c, p[2][0] + Math.cos(a - L * Math.PI / 2) * 10 * s * L * 0, p[2][1], 22 * s, 13 * s, a - Math.PI / 2 * L); fillInk(c, k, 5); };
-  const hand = (p) => { ell(c, p[2][0], p[2][1], 13 * s, 13 * s); fillInk(c, st.skin, 4.5); };
-  // tylne kończyny (ciemniejsze)
-  c.save(); c.filter = 'brightness(0.72)';
-  limb(c, armB, 26 * s, st.coat); hand(armB);
-  limb(c, legB, 30 * s, st.pants); boot(legB, st.boots);
-  c.restore();
-  // tułów: płaszcz
-  limb(c, [H, sh], 66 * s, st.coat);
-  {
-    // poły płaszcza
-    const nx = Math.cos(ta), ny = Math.sin(ta);
+  const nk = [sh[0] + Math.sin(ha) * L * LIMB.neck * s, sh[1] - Math.cos(ha) * LIMB.neck * s];
+  const hr = 34 * s;
+  const hd = [nk[0] + Math.sin(ha) * L * hr * 0.9, nk[1] - Math.cos(ha) * hr * 0.9];
+  const at = (o, deg, l) => [o[0] + Math.sin(deg * D) * L * l * s, o[1] + Math.cos(deg * D) * l * s];
+  const leg = (v, o) => { const [th, bend] = v; const k = at(o, th, LIMB.th); return [o, k, at(k, th - Math.max(0, bend), LIMB.sh), th - Math.max(0, bend)]; };
+  const arm = (v, o) => { const [ua, bend] = v; const e = at(o, ua, LIMB.ua); return [o, e, at(e, ua + Math.max(0, bend), LIMB.fa)]; };
+  const hipB = [H[0] - fn[0] * 6 * s, H[1] - fn[1] * 6 * s], shB = [sh[0] - fn[0] * 8 * s, sh[1] - fn[1] * 8 * s];
+  const legB = leg(P.legB || [0, 0], hipB), legF = leg(P.legF || [0, 0], H);
+  const armB = arm(P.armB || [-6, 20], shB), armF = arm(P.armF || [8, 20], sh);
+  const boot = (lg, k) => {
+    // stopa prostopadle do goleni, palce do przodu
+    const sa = lg[3] * D, d = [Math.sin(sa) * L, Math.cos(sa)], f = [d[1] * L, -d[0] * L];
+    const p = lg[2];
     c.beginPath();
-    c.moveTo(H[0] - nx * 30 * s, H[1] - ny * 30 * s * L);
-    c.lineTo(H[0] + nx * 34 * s + Math.sin(ta) * L * -38 * s, H[1] + ny * 34 * s * L + 38 * s * Math.cos(ta));
-    c.lineTo(H[0] - nx * 34 * s + Math.sin(ta) * L * -42 * s, H[1] - ny * 34 * s * L + 42 * s * Math.cos(ta));
-    c.closePath(); fillInk(c, st.coat2, 4);
-    // guziki i łata
-    ell(c, lerp(H[0], sh[0], 0.45) + Math.cos(ta) * 14 * s * L, lerp(H[1], sh[1], 0.45) + Math.sin(ta) * 14 * s, 4 * s, 4 * s); fillInk(c, '#c8a860', 2);
-    ell(c, lerp(H[0], sh[0], 0.7) + Math.cos(ta) * 14 * s * L, lerp(H[1], sh[1], 0.7) + Math.sin(ta) * 14 * s, 4 * s, 4 * s); fillInk(c, '#c8a860', 2);
+    c.moveTo(p[0] - f[0] * 10 * s - d[0] * 8 * s, p[1] - f[1] * 10 * s - d[1] * 8 * s);
+    c.lineTo(p[0] + f[0] * 16 * s - d[0] * 8 * s, p[1] + f[1] * 16 * s - d[1] * 8 * s);
+    c.quadraticCurveTo(p[0] + f[0] * 34 * s + d[0] * 2 * s, p[1] + f[1] * 34 * s + d[1] * 2 * s, p[0] + f[0] * 28 * s + d[0] * 12 * s, p[1] + f[1] * 28 * s + d[1] * 12 * s);
+    c.lineTo(p[0] - f[0] * 12 * s + d[0] * 12 * s, p[1] - f[1] * 12 * s + d[1] * 12 * s);
+    c.closePath();
+    if (ink) fillInk(c, k, 4.5); else { c.fillStyle = k; c.fill(); }
+  };
+  const hand = (ar) => {
+    const p = ar[2], e = ar[1], d = [p[0] - e[0], p[1] - e[1]], n = Math.hypot(d[0], d[1]) || 1;
+    const q = [p[0] + d[0] / n * 8 * s, p[1] + d[1] / n * 8 * s];
+    ell(c, q[0], q[1], 12 * s, 10.5 * s, Math.atan2(d[1], d[0]));
+    if (ink) fillInk(c, st.skin, 4); else { c.fillStyle = sil; c.fill(); }
+    // kciuk
+    ell(c, q[0] + fn[0] * 8 * s, q[1] + fn[1] * 8 * s, 5 * s, 4 * s); if (ink) fillInk(c, st.skin, 3); else c.fill();
+  };
+  const limbSet = (ar, isArm, dark) => {
+    c.save(); if (dark && ink) c.filter = 'brightness(0.7)';
+    if (isArm) { capsule(c, ar[0], ar[1], 15 * s, 12 * s, col('coat'), ink); capsule(c, ar[1], ar[2], 12 * s, 10 * s, col('coat'), ink); hand(ar); }
+    else { capsule(c, ar[1], ar[2], 14 * s, 10 * s, col('pants'), ink); capsule(c, ar[0], ar[1], 19 * s, 14.5 * s, col('pants'), ink); boot(ar, col('boots')); }
+    c.restore();
+  };
+  // tylne kończyny (w cieniu)
+  limbSet(armB, true, true);
+  limbSet(legB, false, true);
+  // tułów: plecy proste, klatka, brzuch, biodra
+  const pt = (t0, f) => [lerp(H[0], sh[0], t0) + fn[0] * f * s, lerp(H[1], sh[1], t0) + fn[1] * f * s];
+  const belly = st.belly ?? 1;
+  c.beginPath();
+  const B0 = pt(-0.05, -26), B1 = pt(0.5, -27), B2 = pt(1.02, -20), T0 = pt(1.08, 4), F2 = pt(0.9, 26), F1 = pt(0.45, 30 + 10 * belly), F0 = pt(0.0, 26);
+  c.moveTo(...B0); c.quadraticCurveTo(...B1, ...B2); c.quadraticCurveTo(...pt(1.12, -8), ...T0); c.quadraticCurveTo(...pt(1.06, 22), ...F2);
+  c.quadraticCurveTo(...F1, ...F0); c.quadraticCurveTo(...pt(-0.12, 0), ...B0);
+  if (ink) fillInk(c, st.coat, 5); else { c.fillStyle = sil; c.fill(); }
+  if (ink) {
+    // poły płaszcza (do połowy uda), klapy, guziki
+    c.beginPath(); const h0 = pt(0.15, 28), h1 = pt(0.1, -28);
+    c.moveTo(...h0); c.lineTo(h0[0] - u[0] * 52 * s + fn[0] * 6 * s, h0[1] - u[1] * 52 * s + fn[1] * 6 * s); c.lineTo(h1[0] - u[0] * 50 * s, h1[1] - u[1] * 50 * s); c.lineTo(...h1); c.closePath(); fillInk(c, st.coat2, 4);
+    c.beginPath(); c.moveTo(...pt(0.95, 18)); c.lineTo(...pt(0.62, 26)); c.lineTo(...pt(0.8, 8)); stroke(c, 3, 'rgba(0,0,0,0.45)');
+    for (const t0 of [0.35, 0.58]) { const b0 = pt(t0, 30 + 8 * belly); ell(c, b0[0], b0[1], 4 * s, 4 * s); fillInk(c, '#c8a860', 2); }
+    c.beginPath(); c.moveTo(...pt(0.2, -24)); c.quadraticCurveTo(...pt(0.5, -10), ...pt(0.85, -22)); stroke(c, 2.5, 'rgba(0,0,0,0.3)');
   }
-  limb(c, legF, 30 * s, st.pants); boot(legF, st.boots);
-  // szyja i głowa
-  limb(c, [sh, hd], 26 * s, st.skin);
-  head(c, hd[0], hd[1], 40 * s, ha, L, P, st);
+  limbSet(legF, false, false);
+  // szyja
+  capsule(c, sh, nk, 13 * s, 12 * s, sil || st.skin, ink);
+  // szalik / kołnierz
+  if (ink) { ell(c, sh[0] + fn[0] * 2 * s, sh[1] + fn[1] * 2 * s, 22 * s, 13 * s, ta); fillInk(c, st.coat2, 4); }
+  if (sil) { ell(c, hd[0], hd[1], hr * 0.95, hr); c.fillStyle = sil; c.fill(); if (P.eyes) { const ex = hd[0] + Math.sin(ha + Math.PI / 2) * L * hr * 0.5, ey = hd[1] - Math.cos(ha + Math.PI / 2) * hr * 0.5 - hr * 0.15; ell(c, ex, ey, 4.5 * s, 3.5 * s); c.fillStyle = P.eyes; c.fill(); glow(c, ex, ey, 26 * s, P.eyes, 0.7); } }
+  else head(c, hd[0], hd[1], hr, ha, L, P, st);
   // przednia ręka
-  limb(c, armF, 26 * s, st.coat);
   if (P.hold) P.hold(c, armF[2][0], armF[2][1]);
-  hand(armF);
+  limbSet(armF, true, false);
   return { H, sh, hd, armF, armB };
 }
 
@@ -144,27 +187,35 @@ function head(c, x, y, r, ang, L, P, st) {
   c.restore();
 }
 
-/** Prosta sylwetka ludzika (tłum): kolor, chód/bieg; z = 1 normalny, 'zombie' pochylony z wyciągniętymi rękami. */
-function walker(c, x, y, s, t, kind, look, col, eyes) {
+/**
+ * Ludzik z tłumu na tym samym szkielecie co bohaterowie: kind 'run' (bieg), 'walk' (chód), 'zombie' (powłóczy nogą,
+ * ręce wyciągnięte do przodu). Cykl kroku: udo kołysze się sinusoidą, kolano mocno zgięte w fazie przenoszenia, ramiona naprzemiennie.
+ */
+function gait(t, kind) {
   const run = kind === 'run', z = kind === 'zombie';
-  const ph = t * (run ? 11 : 4.5);
-  const sw = Math.sin(ph) * (run ? 38 : 22);
-  const P = {
-    x, y: y - (run ? Math.abs(Math.sin(ph)) * 8 * s : 0), s, look,
-    torso: run ? 18 : z ? 22 + Math.sin(ph * 0.5) * 4 : 0, head: z ? 25 : 0,
-    legF: [sw, sw + (run ? 40 : 10)], legB: [-sw, -sw + (run ? 40 : 10)],
-    armF: z ? [-90 + Math.sin(ph) * 5, -95] : [-sw * 1.1, -sw * 0.5 - 30], armB: z ? [-80 - Math.sin(ph) * 5, -85] : [sw * 1.1, sw * 0.5 - 30],
+  const ph = t * (run ? 10 : z ? 3.4 : 5.5);
+  const A = run ? 40 : z ? 16 : 24;
+  const legv = (p) => {
+    const th = A * Math.sin(p), swing = Math.max(0, Math.cos(p));
+    const bend = run ? 18 + 85 * swing : z ? 4 + 22 * swing : 6 + 42 * swing;
+    return [th + (run ? 8 : 0), bend];
   };
-  const ta = P.torso * D, H = [P.x, P.y];
-  const sh = [H[0] + Math.sin(ta) * look * 112 * s, H[1] - Math.cos(ta) * 112 * s];
-  const ha = ta + P.head * D;
-  const hd = [sh[0] + Math.sin(ha) * look * 52 * s, sh[1] - Math.cos(ha) * 52 * s];
-  const ch = (o, a) => { const a1 = a[0] * D, a2 = a[1] * D; const p1 = [o[0] + Math.sin(a1) * look * 64 * s, o[1] + Math.cos(a1) * 64 * s]; return [o, p1, [p1[0] + Math.sin(a2) * look * 62 * s, p1[1] + Math.cos(a2) * 62 * s]]; };
-  c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = col; c.fillStyle = col;
-  const ln = (pts, w) => { c.beginPath(); c.moveTo(...pts[0]); for (const p of pts.slice(1)) c.lineTo(...p); c.lineWidth = w * s; c.stroke(); };
-  ln(ch(H, P.legB), 30); ln(ch(sh, P.armB), 24); ln([H, sh], 64); ln(ch(H, P.legF), 30); ln(ch(sh, P.armF), 24);
-  ell(c, hd[0], hd[1], 34 * s, 36 * s); c.fill();
-  if (eyes) { ell(c, hd[0] + look * 16 * s, hd[1] - 6 * s, 6 * s, 5 * s); c.fillStyle = eyes; c.fill(); glow(c, hd[0] + look * 16 * s, hd[1] - 6 * s, 30 * s, eyes, 0.7); }
+  const P = {
+    torso: run ? 16 : z ? 22 + Math.sin(ph * 0.5) * 5 : 3,
+    head: run ? -8 : z ? 32 + Math.sin(ph) * 6 : 0,
+    legF: legv(ph), legB: legv(ph + Math.PI),
+    armF: z ? [84 + Math.sin(ph) * 6, 8] : [-A * 0.9 * Math.sin(ph), run ? 85 : 22],
+    armB: z ? [92 - Math.sin(ph) * 6, 14] : [A * 0.9 * Math.sin(ph), run ? 85 : 22],
+    bob: run ? Math.abs(Math.sin(ph)) * 10 : z ? Math.abs(Math.sin(ph)) * 3 : Math.abs(Math.sin(ph)) * 4,
+  };
+  if (z) P.legB[1] = 2; // zombie ciągnie sztywną nogę
+  return P;
+}
+function walker(c, x, y, s, t, kind, look, col, eyes) {
+  const g = gait(t, kind);
+  // biodro na wysokości nóg: stopa na ziemi w y
+  const hipH = (LIMB.th + LIMB.sh) * s * 0.97;
+  person(c, { ...g, x, y: y - hipH + g.bob * s, s, look, st: { sil: col, belly: 0.3 }, eyes });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -372,14 +423,15 @@ function typed(text, t, cps = 22) { return text.slice(0, Math.floor(t * cps)); }
 // ujęcia
 // ---------------------------------------------------------------------------------------------
 /** Menel śpi na plecach pod kartonem (głowa w lewo). */
-const SLEEP = { torso: -90, head: -6, armF: [84, 72], armB: [88, 78], legF: [88, 96], legB: [92, 100], eye: 'closed', mouth: 'closed' };
-const SITGRAB = { torso: -12, head: 8, armF: [-150, -175], armB: [40, 70], legF: [80, 90], legB: [86, 94], eye: 'wide', mouth: 'scream' };
-const THROW = { torso: 18, head: 10, armF: [-60, -30], armB: [30, 60], legF: [82, 92], legB: [88, 96], eye: 'wide', mouth: 'scream' };
-const NECK = { torso: -28, head: -8, armF: [-150, 140], armB: [60, 90], legF: [75, 95], legB: [85, 100], eye: 'open', mouth: 'mumble' };
-const DEAD = { torso: -84, head: -20, armF: [70, 80], armB: [100, 110], legF: [86, 94], legB: [92, 98], eye: 'closed', mouth: 'closed' };
-const RISE1 = { torso: -40, head: -45, armF: [40, 20], armB: [60, 40], legF: [70, 140], legB: [80, 150], eye: 'zombie', mouth: 'snarl' };
-const RISE2 = { torso: 10, head: 35, armF: [-20, 10], armB: [10, 30], legF: [20, 40], legB: [-10, 10], eye: 'zombie', mouth: 'snarl' };
-const STAND = { torso: 24, head: 30, armF: [-88, -95], armB: [-80, -82], legF: [12, 6], legB: [-10, 0], eye: 'zombie', mouth: 'snarl' };
+const SLEEP = { torso: -90, head: -4, armF: [88, 4], armB: [92, 2], legF: [90, 8], legB: [94, 14], eye: 'closed', mouth: 'closed' };
+const SITGRAB = { torso: -12, head: 8, armF: [150, 105], armB: [40, 45], legF: [84, 6], legB: [88, 12], eye: 'wide', mouth: 'scream' };
+const WINDUP = { torso: -28, head: 4, armF: [185, 70], armB: [30, 40], legF: [84, 6], legB: [88, 12], eye: 'wide', mouth: 'scream' };
+const THROW = { torso: 20, head: 8, armF: [72, 4], armB: [-20, 50], legF: [82, 8], legB: [88, 14], eye: 'wide', mouth: 'scream' };
+const NECK = { torso: -24, head: -6, armF: [150, 110], armB: [40, 40], legF: [80, 14], legB: [86, 20], eye: 'open', mouth: 'mumble' };
+const DEAD = { torso: -86, head: -14, armF: [84, 6], armB: [94, 4], legF: [88, 6], legB: [92, 10], eye: 'closed', mouth: 'closed' };
+const RISE1 = { torso: -30, head: -40, armF: [20, 20], armB: [40, 30], legF: [60, 120], legB: [75, 135], eye: 'zombie', mouth: 'snarl' };
+const RISE2 = { torso: 12, head: 30, armF: [40, 20], armB: [20, 20], legF: [30, 55], legB: [-6, 18], eye: 'zombie', mouth: 'snarl' };
+const STAND = { torso: 22, head: 30, armF: [86, 10], armB: [94, 14], legF: [12, 8], legB: [-8, 4], eye: 'zombie', mouth: 'snarl' };
 function mix(A, B, t) {
   const o = { ...B };
   for (const k of Object.keys(A)) {
@@ -500,7 +552,7 @@ function shots() {
         c.fillStyle = '#120a10'; c.fillRect(0, 0, VW, VH);
         c.save(); cam(c, 820, 330, 1.05 - t * 0.03, Math.sin(t * 20) * 0.01);
         bricks(c, -200, -400, 2000, 900, 31, [56, 38, 40]);
-        person(c, { torso: -20, head: 10, armF: [-120, -160], armB: [40, 60], legF: [80, 90], legB: [85, 95], eye: 'wide', mouth: 'scream', x: 700, y: 900, s: 3.2, look: 1 });
+        person(c, { torso: -14, head: 10, armF: [160, 100], armB: [30, 40], legF: [84, 8], legB: [88, 12], eye: 'wide', mouth: 'scream', x: 700, y: 900, s: 3.2, look: 1 });
         // pomidor wgryziony w kark (z tyłu głowy)
         tomato(c, 380, 300, 120, { eyes: 1, jaw: 0.25, rot: 0.4 });
         for (let i = 0; i < 6; i++) { const k = (t * 1.6 + hash(i)) % 1; ell(c, 450 + hash(i + 2) * 60, 380 + k * 500, 9, 14); c.fillStyle = '#9a0c14'; c.fill(); }
@@ -523,7 +575,7 @@ function shots() {
         const a2 = ease(seg(t, 1.3, 2.1));
         const a3 = easeOut(seg(t, 2.1, 2.35));
         let P = mix(SLEEP, SITGRAB, a1);
-        if (a2 > 0) P = mix(P, { ...SITGRAB, torso: -30, armF: [-170, -200] }, a2);
+        if (a2 > 0) P = mix(P, WINDUP, a2);
         if (a3 > 0) P = mix(P, THROW, a3);
         const holding = t < 2.18;
         const body = person(c, { ...P, x: 900, y: 650, s: 0.9, look: -1, hold: holding ? (cc, x, y) => tomato(cc, x, y - 10, 40, { eyes: 1, jaw: 0.4, rot: t * 3 }) : null });
@@ -556,7 +608,7 @@ function shots() {
         let P = mix(NECK, DEAD, lie);
         const drink = seg(t, 2.6, 3.4);
         person(c, { ...P, x: 900, y: 650, s: 0.9, look: -1, eye: lie > 0.6 ? 'closed' : 'open', mouth: t > 0.6 && t < 3 || (t > 3.6 && t < 6.8) ? 'mumble' : 'closed', t,
-          armB: drink > 0 && drink < 1 ? [-120, -160] : P.armB, hold: null });
+          armB: drink > 0 && drink < 1 ? [150, 60] : P.armB, hold: null });
         if (drink > 0 && drink < 1) bottle(c, 1010, 470, 2.4, 0.8); else bottle(c, 560, 690, -1.5, 0.8);
         cardboard(c, 770, 668, 230, 0.4 * (1 - lie) + 0.05);
         lampLight(c, 345, 280, 1);
@@ -678,12 +730,12 @@ function shots() {
         c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = pol ? 'rgba(255,0,0,0.12)' : 'rgba(0,60,255,0.14)'; c.fillRect(0, 0, VW, VH); c.restore();
         // ludzie uciekają w lewo, zombie gonią
         const sil = '#08060a';
-        for (let i = 0; i < 5; i++) { const x = 1700 - ((t * (330 + i * 30) + i * 300) % 2200); walker(c, x, 720 + (i % 2) * 30, 0.55 + (i % 3) * 0.05, t + i, 'run', -1, sil); }
-        for (let i = 0; i < 7; i++) { const x = 1900 - ((t * (120 + i * 12) + i * 260) % 2300); walker(c, x, 740 + (i % 3) * 22, 0.6 + (i % 2) * 0.06, t * 0.9 + i * 1.3, 'zombie', -1, '#0a0c08', 'rgba(210,255,90,1)'); }
+        for (let i = 0; i < 5; i++) { const x = 1700 - ((t * (330 + i * 30) + i * 300) % 2200); walker(c, x, 690 + (i % 2) * 20, 0.42 + (i % 3) * 0.05, t + i, 'run', -1, sil); }
+        for (let i = 0; i < 7; i++) { const x = 1900 - ((t * (120 + i * 12) + i * 260) % 2300); walker(c, x, 700 + (i % 3) * 16, 0.44 + (i % 2) * 0.06, t * 0.9 + i * 1.3, 'zombie', -1, '#0a0c08', 'rgba(210,255,90,1)'); }
         // pierwszy plan: zombie dopada uciekającego
         const k = seg(t, 4.6, 5.8);
-        walker(c, lerp(1300, 760, easeOut(seg(t, 3.5, 5.6))), 860, 1.05, t, 'run', -1, sil);
-        walker(c, lerp(1750, 900, easeOut(seg(t, 3.2, 5.6))) - k * 40, 870, 1.15, t * 0.8, 'zombie', -1, '#06070a', 'rgba(210,255,90,1)');
+        walker(c, lerp(1300, 760, easeOut(seg(t, 3.5, 5.6))), 770, 0.95, t, 'run', -1, sil);
+        walker(c, lerp(1750, 900, easeOut(seg(t, 3.2, 5.6))) - k * 40, 778, 1.02, t * 0.8, 'zombie', -1, '#06070a', 'rgba(210,255,90,1)');
         if (t > 5.6) { c.fillStyle = `rgba(120,0,10,${0.4 * (1 - seg(t, 5.6, 6.6))})`; c.fillRect(0, 0, VW, VH); }
         // dym
         for (let i = 0; i < 8; i++) { const y = 600 - ((t * 60 + i * 90) % 600); ell(c, 1100 - t * 40 + Math.sin(t + i) * 40, y, 90 + (600 - y) * 0.3, 60 + (600 - y) * 0.2); c.fillStyle = 'rgba(20,16,20,0.25)'; c.fill(); }
@@ -699,7 +751,7 @@ function shots() {
         // nadchodzące zombie we mgle
         for (let i = 0; i < 6; i++) {
           const k = seg(t, 0.5 + i * 0.5, 9.5);
-          const s = lerp(0.22, 0.6, k) * (0.9 + hash(i) * 0.2), x = 200 + i * 240 + Math.sin(i) * 60, y = lerp(560, 690, k);
+          const s = lerp(0.18, 0.5, k) * (0.9 + hash(i) * 0.2), x = 200 + i * 240 + Math.sin(i) * 60, y = lerp(640, 780, k);
           c.save(); c.globalAlpha = 0.35 + k * 0.6; walker(c, x, y, s, t * 0.8 + i, 'zombie', i % 2 ? 1 : -1, '#0a0c10', 'rgba(210,255,90,1)'); c.restore();
         }
         fog(c, t);
@@ -853,31 +905,50 @@ function fog(c, t) {
   for (let i = 0; i < 7; i++) { const x = ((i * 300 + t * (20 + i * 6)) % (VW + 600)) - 300; ell(c, x, 620 + (i % 3) * 30, 420, 70); c.fillStyle = 'rgba(150,160,180,0.09)'; c.fill(); }
   c.restore();
 }
-/** Ławka od tyłu: Rudy (kaszkiet) i Asher (zielona czapka z pomponem) z puszkami piwa. */
+/** Postać siedząca tyłem do kamery: barki, łopatki, ramiona opuszczone do puszki, szyja, potylica, uszy. */
+function seatedBack(c, x, y, o) {
+  const s = o.s || 1, turn = o.turn || 0;
+  c.save(); c.translate(x, y);
+  // ramiona (od barków do łokci opartych na udach)
+  for (const side of [-1, 1]) {
+    capsule(c, [side * 92 * s, -170 * s], [side * 108 * s, -70 * s], 26 * s, 22 * s, o.jacket);
+    capsule(c, [side * 108 * s, -70 * s], [side * 60 * s, -30 * s], 22 * s, 18 * s, o.jacket);
+  }
+  // plecy: trapez barki → talia
+  c.beginPath();
+  c.moveTo(-70 * s, 0); c.quadraticCurveTo(-82 * s, -90 * s, -100 * s, -160 * s); c.quadraticCurveTo(-96 * s, -196 * s, -46 * s, -206 * s);
+  c.lineTo(46 * s, -206 * s); c.quadraticCurveTo(96 * s, -196 * s, 100 * s, -160 * s); c.quadraticCurveTo(82 * s, -90 * s, 70 * s, 0); c.closePath();
+  fillInk(c, o.jacket, 6);
+  // szew i łopatki
+  c.beginPath(); c.moveTo(0, -200 * s); c.lineTo(0, -10 * s); stroke(c, 3, 'rgba(0,0,0,0.35)');
+  for (const side of [-1, 1]) { c.beginPath(); c.arc(side * 44 * s, -140 * s, 34 * s, side > 0 ? Math.PI * 0.6 : -Math.PI * 0.6, side > 0 ? Math.PI * 1.1 : -Math.PI * 0.1, side < 0); stroke(c, 2.5, 'rgba(0,0,0,0.25)'); }
+  // kołnierz i szyja
+  capsule(c, [0, -200 * s], [turn * 8 * s, -236 * s], 24 * s, 22 * s, o.skin);
+  c.beginPath(); c.moveTo(-48 * s, -204 * s); c.quadraticCurveTo(0, -228 * s, 48 * s, -204 * s); c.quadraticCurveTo(0, -196 * s, -48 * s, -204 * s); fillInk(c, o.collar || o.jacket, 4);
+  // głowa z tyłu: włosy, uszy (przy odwróceniu widać policzek)
+  const hx = turn * 10 * s, hy = -290 * s;
+  for (const side of [-1, 1]) { ell(c, hx + side * 50 * s, hy + 6 * s, 10 * s, 16 * s); fillInk(c, o.skin, 3.5); }
+  if (turn) { ell(c, hx + turn * 34 * s, hy + 18 * s, 18 * s, 22 * s); fillInk(c, o.skin, 3); }
+  ell(c, hx, hy, 50 * s, 56 * s); fillInk(c, o.hair, 6);
+  for (let i = -3; i <= 3; i++) { c.beginPath(); c.moveTo(hx + i * 12 * s, hy + 10 * s); c.quadraticCurveTo(hx + i * 14 * s, hy + 36 * s, hx + i * 10 * s, hy + 52 * s); stroke(c, 2.5, 'rgba(0,0,0,0.3)'); }
+  o.hat(c, hx, hy, s);
+  c.restore();
+}
+/** Ławka od tyłu: Rudy (kaszkiet, czarna marynarka) i Asher (zielona czapka z pomponem, granatowa kurtka) z puszkami piwa. */
 function bench(c, t) {
   const turn = easeOut(seg(t, 4.2, 4.8)), r2 = easeOut(seg(t, 6.9, 7.3));
-  c.save(); c.translate(820, 830);
-  // oparcie i nogi
-  c.fillStyle = '#2a1c14'; for (const y of [-200, -160]) { c.fillRect(-420, y, 840, 26); c.strokeStyle = INK; c.lineWidth = 5; c.strokeRect(-420, y, 840, 26); }
-  // Asher (lewo)
-  c.save(); c.translate(-160, -160); c.rotate(-0.08 * turn);
-  ell(c, 0, 10, 120, 120); fillInk(c, '#2c3c78', 6);
-  ell(c, 0, -150, 64, 66); fillInk(c, '#7a5a36', 6);
-  c.beginPath(); c.moveTo(-66, -150); c.quadraticCurveTo(-60, -235, 0, -235); c.quadraticCurveTo(60, -235, 66, -150); c.closePath(); fillInk(c, '#2f6a5a', 6);
-  ell(c, 0, -240, 22, 20); fillInk(c, '#e8c34a', 5);
-  if (turn > 0) { ell(c, 50 * turn, -140, 12, 16); fillInk(c, '#efbf9c', 3); }
-  c.restore();
-  // Rudy (prawo)
-  c.save(); c.translate(160, -160); c.rotate(0.06 * r2);
-  ell(c, 0, 10, 125, 120); fillInk(c, '#1e1a1a', 6);
-  ell(c, 0, -150, 62, 66); fillInk(c, '#6a4428', 6);
-  c.beginPath(); c.moveTo(-72, -160); c.quadraticCurveTo(-70, -235, 0, -232); c.quadraticCurveTo(75, -232, 78, -165); c.closePath(); fillInk(c, '#2a2422', 6);
-  if (r2 > 0) { ell(c, -48 * r2, -140, 12, 16); fillInk(c, '#efbf9c', 3); }
-  c.restore();
-  // puszki
-  for (const x of [-20, 300]) { c.fillStyle = '#c8a028'; c.fillRect(x, -60, 34, 56); c.strokeStyle = INK; c.lineWidth = 4; c.strokeRect(x, -60, 34, 56); }
-  // siedzisko
-  c.fillStyle = '#3a2618'; c.fillRect(-440, -30, 880, 30); c.strokeStyle = INK; c.lineWidth = 6; c.strokeRect(-440, -30, 880, 30);
+  c.save(); c.translate(820, 780);
+  // nogi i siedzisko ławki
+  for (const x of [-380, 380]) { c.fillStyle = '#1a120c'; c.fillRect(x - 10, -40, 20, 60); }
+  c.fillStyle = '#3a2618'; c.fillRect(-440, -46, 880, 24); c.strokeStyle = INK; c.lineWidth = 6; c.strokeRect(-440, -46, 880, 24);
+  seatedBack(c, -170, -40, { s: 0.9, turn: -turn, jacket: '#2c3c78', collar: '#1c285a', skin: '#efbf9c', hair: '#7a5a36',
+    hat: (cc, x, y, s) => { cc.beginPath(); cc.moveTo(x - 54 * s, y - 4 * s); cc.quadraticCurveTo(x - 54 * s, y - 78 * s, x, y - 80 * s); cc.quadraticCurveTo(x + 54 * s, y - 78 * s, x + 54 * s, y - 4 * s); cc.closePath(); fillInk(cc, '#2f6a5a', 6); cc.fillStyle = '#1e4a3e'; cc.fillRect(x - 54 * s, y - 14 * s, 108 * s, 14 * s); for (let i = -4; i <= 4; i++) { cc.beginPath(); cc.moveTo(x + i * 11 * s, y - 70 * s); cc.lineTo(x + i * 12 * s, y - 16 * s); stroke(cc, 2, 'rgba(0,0,0,0.25)'); } ell(cc, x, y - 86 * s, 18 * s, 16 * s); fillInk(cc, '#e8c34a', 5); } });
+  seatedBack(c, 170, -40, { s: 0.92, turn: r2, jacket: '#1e1a1a', collar: '#121010', skin: '#e9b48e', hair: '#6a4428',
+    hat: (cc, x, y, s) => { cc.beginPath(); cc.moveTo(x - 60 * s, y - 2 * s); cc.quadraticCurveTo(x - 64 * s, y - 70 * s, x, y - 72 * s); cc.quadraticCurveTo(x + 66 * s, y - 70 * s, x + 62 * s, y - 2 * s); cc.quadraticCurveTo(x, y + 8 * s, x - 60 * s, y - 2 * s); fillInk(cc, '#2a2422', 6); for (const a of [-0.5, 0, 0.5]) { cc.beginPath(); cc.moveTo(x + a * 70 * s, y - 4 * s); cc.lineTo(x + a * 20 * s, y - 66 * s); stroke(cc, 2.5, 'rgba(0,0,0,0.4)'); } ell(cc, x, y - 68 * s, 8 * s, 6 * s); fillInk(cc, '#2a2422', 3); } });
+  // puszki w dłoniach
+  for (const x of [-120, 222]) { c.fillStyle = '#c8a028'; c.fillRect(x, -98, 30, 50); c.strokeStyle = INK; c.lineWidth = 4; c.strokeRect(x, -98, 30, 50); c.fillStyle = '#e8e0c0'; c.fillRect(x + 4, -84, 22, 10); }
+  // oparcie (deski z przerwą: widać plecy nad nimi)
+  for (const y of [-150, -112]) { c.fillStyle = '#2a1c14'; c.fillRect(-440, y, 880, 22); c.strokeStyle = INK; c.lineWidth = 5; c.strokeRect(-440, y, 880, 22); }
   c.restore();
 }
 

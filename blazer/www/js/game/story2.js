@@ -846,8 +846,8 @@ async function finale(g) {
     { text: 'Blazer – przywiązany do krzesła, uczy się przyjaźni', size: 0.9, bold: false },
     { text: 'Zbyszek – pomidor, który urósł', size: 0.9, bold: false },
     { text: 'Mruczek – kot, który wiedział', size: 0.9, bold: false, gap: 3 },
-    { text: 'Dziękujemy za grę!', size: 1.1, col: '#ffe8a3' },
-  ]);
+    { text: 'Ciąg dalszy: Rozdział 3 – Martwa Lipowa', size: 1.1, col: '#ffe8a3' },
+  ], () => g.startChapter(3));
 }
 
 async function leaveRuin(g) {
